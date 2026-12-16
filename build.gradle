@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.17.12'
+    id 'fabric-loom' version '1.19.7'
     id 'maven-publish'
 }
 
@@ -15,7 +15,7 @@ def locksmithRestartProbeMarkerDirectory = providers.gradleProperty('totemLocksm
         .orNull
 
 def totemCoreJar = file(providers.gradleProperty('totemCoreJar')
-        .getOrElse('../TotemCore/build/libs/totem-core-0.7.22.jar'))
+        .getOrElse('../TotemCore/build/libs/totem-core-0.7.25.jar'))
 
 loom {
     splitEnvironmentSourceSets()
@@ -87,6 +87,27 @@ dependencies {
 }
 
 tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+dependencies {
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    productionRuntimeMods files(totemCoreJar)
+}
+
+tasks.register('productionGametestModJar', Jar) {
+    dependsOn(sourceSets.gametest.classesTaskName, sourceSets.gametest.processResourcesTaskName)
+    archiveClassifier = 'production-gametest'
+    from sourceSets.gametest.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('runProductionClientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    dependsOn('productionGametestModJar')
+    mods.from(tasks.named('productionGametestModJar').flatMap { it.archiveFile })
+    jvmArgs.add('-Dfabric.client.gametest')
+    jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')
+    useXVFB = true
+}
 
 def namedRuntimeSources = new LinkedHashSet<File>()
 def namedRuntimeCopies = [:]

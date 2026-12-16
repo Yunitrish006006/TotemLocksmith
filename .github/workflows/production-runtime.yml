@@ -1,0 +1,45 @@
+name: Production Runtime
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Yunitrish006006/TotemCore
+          ref: b752da8effa78be92c6ce1d1cefef0931ad3f4d3
+          path: .lockstep/TotemCore
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install software Vulkan
+        run: sudo apt-get update && sudo apt-get install -y libvulkan1 mesa-vulkan-drivers xvfb xauth
+      - name: Build pinned TotemCore
+        run: ./.lockstep/TotemCore/gradlew -p .lockstep/TotemCore jar --init-script "${GITHUB_WORKSPACE}/.github/scripts/repositories.gradle" --no-daemon --stacktrace
+      - name: Run production JAR client GameTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          for driver in /usr/share/vulkan/icd.d/lvp_icd*.json; do
+            if [[ -f "$driver" ]]; then export VK_DRIVER_FILES="$driver"; break; fi
+          done
+          test -n "${VK_DRIVER_FILES:-}" || { echo 'Mesa Vulkan software driver not found' >&2; exit 1; }
+          export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+          export SDL_VIDEO_DRIVER=x11
+          export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Drenderpearl.vulkan.allowcpudevice=true"
+          core_jar="${GITHUB_WORKSPACE}/.lockstep/TotemCore/build/libs/totem-core-0.7.25.jar"
+          ./gradlew -PtotemCoreJar="$core_jar" assemble runProductionClientGameTest --init-script "${GITHUB_WORKSPACE}/.github/scripts/repositories.gradle" --no-daemon --stacktrace
