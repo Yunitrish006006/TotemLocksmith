@@ -54,13 +54,13 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
-        drawPanel(graphics, mouseX, mouseY);
-        super.extractContents(graphics, mouseX, mouseY, tickDelta);
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        drawPanel(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractContents(graphics);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         // All labels are rendered in absolute panel coordinates.
     }
 

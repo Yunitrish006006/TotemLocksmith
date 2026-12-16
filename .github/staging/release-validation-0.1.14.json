@@ -1,0 +1,12 @@
+{
+  "version": "0.1.14",
+  "java": 25,
+  "minecraft": "26.4",
+  "artifact": "totem-locksmith-0.1.14.jar",
+  "sha512": "2d760c65d5ee06c3b048e7948de6b84823c8338789983403873cc2130334cf8c6affc5fb859f3bdf830575393155914d1f11a8365724d3bb9feb5bf40c2470ac",
+  "core_version": "0.7.25",
+  "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
+  "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
+  "validation_scope": "Java 25 unit tests and 21 server GameTests passed; isolated two-JVM persistence and production client server-opened menu test passed. Exact-source CI remains mandatory.",
+  "independent_review": "Independent authorization and client registration review performed; exact-source CI remains pending."
+}

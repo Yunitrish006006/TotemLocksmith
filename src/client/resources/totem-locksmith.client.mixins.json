@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.totem.locksmith.mixin.client",
   "compatibilityLevel": "JAVA_25",
-  "client": [],
+  "client": ["MenuScreensMixin"],
   "injectors": { "defaultRequire": 1 }
 }

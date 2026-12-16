@@ -1,4 +1,10 @@
 allprojects {
+    repositories {
+        exclusiveContent {
+            forRepository { maven { name = 'relativitymcMappings'; url = 'https://repo.codemc.io/repository/relativitymc/' } }
+            filter { includeGroup 'org.relativitymc' }
+        }
+    }
     afterEvaluate {
         tasks.matching { it.name in ['runClientGameTest', 'runClientGametest', 'runProductionClientGameTest', 'runIntegrationClientGametest'] }.configureEach {
             if (it.hasProperty('useXvfb')) it.useXvfb.set(false)

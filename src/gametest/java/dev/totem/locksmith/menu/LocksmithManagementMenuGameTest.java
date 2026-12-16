@@ -1,5 +1,7 @@
 package dev.totem.locksmith.menu;
 
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.totem.locksmith.component.KeyBinding;
 import dev.totem.locksmith.component.LocksmithDataComponents;
 import dev.totem.locksmith.domain.AccessMode;
@@ -12,8 +14,12 @@ import dev.totem.locksmith.registry.LocksmithItems;
 import dev.totem.locksmith.service.LocksmithAuthority;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,10 +27,85 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
+import io.netty.channel.embedded.EmbeddedChannel;
 
 /** Regression coverage for menu-button mutations; the client never fabricates lock state. */
 public final class LocksmithManagementMenuGameTest {
     private static final BlockPos CHEST = new BlockPos(2, 2, 2);
+
+    @GameTest(maxTicks = 40)
+    public void managerCannotDemoteAnotherManagerThroughCommand(GameTestHelper helper) {
+        Fixture fixture = createLock(helper);
+        ServerPlayer actor = helper.makeMockServerPlayerInLevel();
+        ServerPlayer target = makeNamedMockPlayer(helper);
+        try {
+            List<MemberEntry> members = new ArrayList<>(fixture.record().members());
+            members.add(new MemberEntry(actor.getUUID(), actor.getGameProfile().name(), MemberRole.MANAGER));
+            members.add(new MemberEntry(target.getUUID(), target.getGameProfile().name(), MemberRole.MANAGER));
+            LockRecord seeded = fixture.record().withMembers(members);
+            require(helper, data(helper).replace(fixture.record(), seeded), "Could not seed managers");
+            require(helper, helper.getLevel().getServer().getPlayerList().getPlayer(target.getUUID()) != null,
+                    "Command target is not online");
+            var chest = helper.absolutePos(CHEST);
+            for (ServerPlayer player : List.of(actor, fixture.owner())) {
+                player.snapTo(chest.getX() + .5, chest.getY() - 1, chest.getZ() - 2, 0, 0);
+                var hit = player.pick(6.0D, 0.0F, false);
+                require(helper, hit instanceof net.minecraft.world.phys.BlockHitResult blockHit
+                                && blockHit.getBlockPos().equals(chest),
+                        "Command actor is not looking at the lock");
+            }
+            String command = "locksmith member add " + target.getGameProfile().name() + " user";
+            require(helper, helper.getLevel().getServer().getPlayerList().getPlayerByName(target.getGameProfile().name()) == target,
+                    "Command target name does not resolve to the target player");
+            for (ServerPlayer player : List.of(actor, fixture.owner())) {
+                try {
+                    helper.getLevel().getServer().getCommands().parseBox()
+                            .parse(command, ParseContext.of(player.createCommandSourceStack())).unpack();
+                } catch (CommandSyntaxException exception) {
+                    throw helper.assertionException("Command did not parse: " + exception.getMessage());
+                }
+            }
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(actor.createCommandSourceStack(), command);
+            require(helper, data(helper).get(seeded.id()).orElseThrow().equals(seeded),
+                    "Manager command changed another manager's role or revision");
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(fixture.owner().createCommandSourceStack(), command);
+            LockRecord changed = data(helper).get(seeded.id()).orElseThrow();
+            require(helper, changed.member(target.getUUID()).orElseThrow().role() == MemberRole.USER
+                            && changed.revision() > seeded.revision(),
+                    "Owner command did not change the manager to a user");
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(actor.createCommandSourceStack(),
+                    "locksmith member add " + target.getGameProfile().name() + " blocked");
+            LockRecord managerChange = data(helper).get(seeded.id()).orElseThrow();
+            require(helper, managerChange.member(target.getUUID()).orElseThrow().role() == MemberRole.BLOCKED
+                            && managerChange.revision() > changed.revision(),
+                    "Manager could not change an ordinary member's role");
+        } finally {
+            data(helper).remove(fixture.record().id());
+            var players = helper.getLevel().getServer().getPlayerList();
+            players.remove(actor);
+            players.remove(target);
+            players.remove(fixture.owner());
+        }
+        require(helper, helper.getLevel().getServer().getPlayerList().getPlayer(actor.getUUID()) == null
+                        && helper.getLevel().getServer().getPlayerList().getPlayer(target.getUUID()) == null
+                        && helper.getLevel().getServer().getPlayerList().getPlayer(fixture.owner().getUUID()) == null,
+                "Command test left mock players in the player list");
+        helper.succeed();
+    }
+
+    private static ServerPlayer makeNamedMockPlayer(GameTestHelper helper) {
+        UUID id = UUID.randomUUID();
+        GameProfile profile = new GameProfile(id, "lt" + id.toString().replace("-", "").substring(0, 12));
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        var level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
+    }
 
     @GameTest(maxTicks = 40)
     public void ownerCanChangeAccessModeFromManagementMenu(GameTestHelper helper) {

@@ -1,6 +1,7 @@
 package dev.totem.locksmith.command;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import dev.totem.locksmith.component.KeyBinding;
 import dev.totem.locksmith.component.LocksmithDataComponents;
 import dev.totem.locksmith.config.LocksmithConfig;
@@ -44,33 +45,33 @@ public final class LocksmithCommands {
             var root = Commands.literal("locksmith");
             root.then(Commands.literal("inspect").executes(context -> inspect(context.getSource().getPlayerOrException())));
             root.then(Commands.literal("mode")
-                    .then(Commands.argument("mode", StringArgumentType.word())
-                            .suggests((context, builder) -> {
+                    .then(Commands.argument("mode", StringArgument.word())
+                            .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                 for (AccessMode mode : AccessMode.values()) builder.suggest(mode.name().toLowerCase(Locale.ROOT));
                                 return builder.buildFuture();
-                            })
+                            }))
                             .executes(context -> setMode(context.getSource().getPlayerOrException(),
-                                    StringArgumentType.getString(context, "mode")))));
+                                    StringArgument.getString(context, "mode")))));
             root.then(Commands.literal("automation")
-                    .then(Commands.argument("mode", StringArgumentType.word())
-                            .suggests((context, builder) -> {
+                    .then(Commands.argument("mode", StringArgument.word())
+                            .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                 for (AutomationMode mode : AutomationMode.values()) builder.suggest(mode.name().toLowerCase(Locale.ROOT));
                                 return builder.buildFuture();
-                            })
+                            }))
                             .executes(context -> setAutomation(context.getSource().getPlayerOrException(),
-                                    StringArgumentType.getString(context, "mode")))));
+                                    StringArgument.getString(context, "mode")))));
             root.then(Commands.literal("member")
                     .then(Commands.literal("add")
                             .then(Commands.argument("player", EntityArgument.player())
-                                    .then(Commands.argument("role", StringArgumentType.word())
-                                            .suggests((context, builder) -> {
+                                    .then(Commands.argument("role", StringArgument.word())
+                                            .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                                 for (MemberRole role : MemberRole.values()) builder.suggest(role.name().toLowerCase(Locale.ROOT));
                                                 return builder.buildFuture();
-                                            })
+                                            }))
                                             .executes(context -> addMember(
                                                     context.getSource().getPlayerOrException(),
                                                     EntityArgument.getPlayer(context, "player"),
-                                                    StringArgumentType.getString(context, "role"))))))
+                                                    StringArgument.getString(context, "role"))))))
                     .then(Commands.literal("remove")
                             .then(Commands.argument("player", EntityArgument.player())
                                     .executes(context -> removeMember(
@@ -94,7 +95,7 @@ public final class LocksmithCommands {
                                     context.getSource().getPlayerOrException(),
                                     EntityArgument.getPlayer(context, "player")))));
             root.then(Commands.literal("reload")
-                    .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+                    .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
                     .executes(context -> {
                         boolean loaded = LocksmithConfig.reload();
                         context.getSource().sendSuccess(() -> Component.translatable(loaded
@@ -142,7 +143,11 @@ public final class LocksmithCommands {
         } catch (IllegalArgumentException invalid) {
             return failure(actor, "message.totem.locksmith.invalid_role");
         }
-        return mutateManager(actor, role == MemberRole.MANAGER, record -> {
+        Optional<LockRecord> found = target(actor);
+        if (found.isEmpty()) return failure(actor, "message.totem.locksmith.no_target");
+        boolean ownerOnly = role == MemberRole.MANAGER || found.get().member(target.getUUID())
+                .map(entry -> entry.role() == MemberRole.MANAGER).orElse(false);
+        return mutateManager(actor, ownerOnly, record -> {
             if (target.getUUID().equals(record.ownerId())) return record;
             List<MemberEntry> entries = new ArrayList<>(record.members());
             entries.removeIf(entry -> entry.playerId().equals(target.getUUID()));

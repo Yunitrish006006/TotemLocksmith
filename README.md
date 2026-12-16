@@ -2,7 +2,7 @@
 
 Totem Locksmith is the server-authoritative fixed-container protection module for the Totem platform.
 
-The current release is **0.1.7** and requires TotemCore **>=0.7.22 <0.8.0**.
+The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
 
 ## Features
 
@@ -29,10 +29,10 @@ remain compatible with existing worlds.
 
 ## Requirements
 
-- Minecraft 26.3
-- Fabric Loader 0.19.5+
+- Minecraft 26.4
+- Fabric Loader 0.20.1+
 - Fabric API
-- Totem Core >=0.7.21 and <0.8.0
+- Totem Core >=0.7.25 and <0.8.0
 - Java 25+
 
 ## Performance
