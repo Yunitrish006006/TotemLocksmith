@@ -9,7 +9,10 @@ import dev.totem.locksmith.network.LockOutlinePayload;
 import dev.totem.locksmith.registry.LocksmithItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -107,28 +110,39 @@ public final class KeyRingGameTest {
     @GameTest
     public void deathAndRespawnRespectKeepInventory(GameTestHelper helper) {
         var level = helper.getLevel();
+        // Mock players spawn at world origin, which may be outside the ticking test chunks.
+        var local = new BlockPos(1, 2, 1);
+        helper.setBlock(local.below(), Blocks.STONE);
+        var pos = helper.absolutePos(local);
+        var expected = new java.util.HashMap<Boolean, ItemStack>();
         var previous = level.getGameRules().get(GameRules.KEEP_INVENTORY);
         try {
             for (boolean keep : List.of(true, false)) {
                 level.getGameRules().set(GameRules.KEEP_INVENTORY, keep, level.getServer());
                 var player = helper.makeMockServerPlayerInLevel();
+                player.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
                 var ring = new ItemStack(LocksmithItems.KEY_RING);
                 ring.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(key(lock(1)))));
+                expected.put(keep, ring);
                 KeySlot.of(player).set(ring.copy());
                 player.die(level.damageSources().generic());
                 var replacement = helper.makeMockServerPlayerInLevel();
                 ServerPlayerEvents.COPY_FROM.invoker().copyFromPlayer(player, replacement, false);
-                var drops = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4),
-                        item -> ItemStack.matches(item.getItem(), ring));
-                check(drops.size() == (keep ? 0 : 1), "Wrong number of dropped rings");
                 check(!KeySlot.of(player).hasItem() && ItemStack.matches(KeySlot.of(replacement).getItem(),
                         keep ? ring : ItemStack.EMPTY), "Wrong respawn contents");
-                drops.forEach(ItemEntity::discard);
             }
         } finally {
             level.getGameRules().set(GameRules.KEEP_INVENTORY, previous, level.getServer());
         }
-        helper.succeed();
+        helper.runAtTickTime(5, () -> {
+            expected.forEach((keep, ring) -> {
+                var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4),
+                        item -> ItemStack.matches(item.getItem(), ring));
+                check(drops.size() == (keep ? 0 : 1), "keepInventory=" + keep + ", dropped rings=" + drops.size());
+                drops.forEach(ItemEntity::discard);
+            });
+            helper.succeed();
+        });
     }
 
     private static boolean opens(ServerPlayer player, LockRecord lock) {
