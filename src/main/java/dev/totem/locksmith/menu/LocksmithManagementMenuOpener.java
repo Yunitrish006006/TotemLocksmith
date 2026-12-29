@@ -78,7 +78,7 @@ public final class LocksmithManagementMenuOpener {
                         member.playerId(), member.lastKnownName(), member.role().ordinal()))
                 .toList();
         var keys = record.keys().stream()
-                .map(key -> new LocksmithManagementOpenData.KeyView(key.keyId(), key.label(), key.material()))
+                .map(key -> new LocksmithManagementOpenData.KeyView(key.keyId(), key.label(), key.material(), key.uses()))
                 .toList();
         var candidates = player.level().getServer().getPlayerList().getPlayers().stream()
                 .filter(candidate -> !excluded.contains(candidate.getUUID()))

@@ -1,6 +1,7 @@
 package dev.totem.locksmith.mixin;
 
 import dev.totem.locksmith.service.LocksmithAccessService;
+import dev.totem.locksmith.service.KeyUseService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -24,7 +25,7 @@ public abstract class BaseContainerBlockEntityMixin {
     private void totemLocksmith$closeRevokedMenu(Player player, CallbackInfoReturnable<Boolean> cir) {
         BaseContainerBlockEntity self = (BaseContainerBlockEntity) (Object) this;
         if (player instanceof ServerPlayer serverPlayer
-                && !LocksmithAccessService.mayOpen(serverPlayer, self.getBlockPos())) {
+                && !KeyUseService.stillValid(serverPlayer, self)) {
             cir.setReturnValue(false);
         }
     }

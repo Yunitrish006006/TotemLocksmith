@@ -74,8 +74,8 @@
   "gui.totem.locksmith.role.manager": "管理員",
   "gui.totem.locksmith.role.user": "使用者",
   "gui.totem.locksmith.role.blocked": "封鎖",
-  "gui.totem.locksmith.management.issue_hint": "任一手拿著空白鑰匙。",
-  "gui.totem.locksmith.management.issue_hint_2": "優先使用主手，保留材質。",
+  "gui.totem.locksmith.management.issue_hint": "手持空白鑰匙",
+  "gui.totem.locksmith.management.issue_hint_2": "次數（可留白）",
   "gui.totem.locksmith.management.issue_key": "發行鑰匙",
   "gui.totem.locksmith.management.active_keys": "%s 把有效鑰匙",
   "gui.totem.locksmith.management.no_keys": "目前尚未發行實體鑰匙。",
@@ -117,5 +117,8 @@
   "item.totem.locksmith.key_blank_netherite": "空白獄髓鑰匙",
   "item.totem.locksmith.bound_key_netherite": "已綁定的獄髓鑰匙",
   "book.totem.locksmith_manual.recipe.page.6": "空白獄髓鑰匙\n\n",
-  "message.totem.locksmith.key_inventory_full": "請先在物品欄空出一格來接收鑰匙。"
+  "message.totem.locksmith.key_inventory_full": "請先在物品欄空出一格來接收鑰匙。",
+  "tooltip.totem.locksmith.key_uses": "剩餘次數：%s",
+  "message.totem.locksmith.invalid_uses": "請輸入大於零且未超過材質上限的次數。",
+  "book.totem.locksmith_manual.uses": "鑰匙次數\n\n銅 16、鐵 128、金 512、獄髓無限次。發行時留白即採用預設值。\n\n需要鑰匙才能開啟時，每次開啟扣一次，優先使用剩餘次數最少的鑰匙。用盡後退回同材質的空白鑰匙。"
 }

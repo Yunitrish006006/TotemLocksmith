@@ -7,6 +7,11 @@ import dev.totem.locksmith.component.LocksmithDataComponents;
 import dev.totem.locksmith.config.LocksmithConfig;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.KeyMaterial;
+import dev.totem.locksmith.domain.KeyUses;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import dev.totem.locksmith.item.KeyRingItem;
 import dev.totem.locksmith.service.LocksmithAccessService;
 import net.minecraft.world.item.Items;
@@ -230,6 +235,9 @@ public final class LocksmithManagementMenuGameTest {
                 require(helper, key.is(LocksmithItems.bound(material)) && slot.mayPlace(key)
                         && key.get(LocksmithDataComponents.KEY_BINDING).keyId().equals(grant.keyId()),
                         "Wrong bound item for " + material);
+                require(helper, grant.uses().limit() == material.defaultUses()
+                        && grant.uses().equals(key.getOrDefault(LocksmithDataComponents.KEY_USES, KeyUses.UNLIMITED))
+                        && !key.isDamageableItem(), "Default grant or item counter mismatch");
                 var recycled = craft(helper, CraftingInput.of(1, 1, List.of(key.copy())));
                 require(helper, recycled.is(LocksmithItems.blank(material)) && recycled.getCount() == 1
                         && !recycled.has(LocksmithDataComponents.KEY_BINDING), "Invalid recycled key");
@@ -295,7 +303,121 @@ public final class LocksmithManagementMenuGameTest {
                     && player.getOffhandItem().is(LocksmithItems.blank(KeyMaterial.COPPER))
                     && data(helper).get(fixture.record().id()).orElseThrow().keys().getFirst().material() == KeyMaterial.GOLD,
                     "Command did not prefer the main-hand blank");
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(),
+                    "locksmith key bind 5");
+            require(helper, data(helper).get(fixture.record().id()).orElseThrow().keys().getLast().uses()
+                    .equals(new KeyUses(5, 5)), "Command lost custom use count");
         } finally {
+            cleanup(helper, fixture);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void openingDoubleChestChargesOnceAndExhaustsAllCopies(GameTestHelper helper) {
+        var left = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT);
+        helper.setBlock(CHEST, left);
+        helper.setBlock(CHEST.relative(ChestBlock.getConnectedDirection(left)), left.setValue(ChestBlock.TYPE, ChestType.RIGHT));
+        var fixture = lockPlacedChest(helper);
+        var owner = fixture.owner();
+        var guest = helper.makeMockServerPlayerInLevel();
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(CHEST);
+        try {
+            guest.snapTo(pos.getX() + .5, pos.getY(), pos.getZ() - 1, 0, 0);
+            owner.getAbilities().instabuild = false;
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LocksmithItems.blank(KeyMaterial.COPPER)));
+            var menu = menuFor(owner, fixture.record(), true, false);
+            require(helper, !menu.clickMenuButton(owner, LocksmithManagementMenu.LIMITED_KEY_BASE + 17)
+                    && data(helper).get(fixture.record().id()).orElseThrow().equals(fixture.record()),
+                    "Forged over-limit request issued a grant");
+            require(helper, menu.clickMenuButton(owner, LocksmithManagementMenu.LIMITED_KEY_BASE + 2), "Issue failed");
+            owner.closeContainer();
+            var key = findBoundKey(owner).split(1);
+            var copy = key.copy();
+            key.remove(LocksmithDataComponents.KEY_USES);
+            var ring = new ItemStack(LocksmithItems.KEY_RING);
+            ring.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(key)));
+            KeySlot.of(guest).set(ring);
+            var provider = level.getBlockState(pos).getMenuProvider(level, pos);
+            var initial = data(helper).get(fixture.record().id()).orElseThrow();
+            owner.setItemInHand(InteractionHand.MAIN_HAND, copy.copy());
+            require(helper, owner.openMenu(provider).isPresent(), "Owner failed to open");
+            owner.closeContainer();
+            require(helper, LocksmithAccessService.mayOpen(guest, pos) && guest.openMenu(null).isEmpty()
+                    && data(helper).get(initial.id()).orElseThrow().equals(initial), "Failed open, probe or owner charged");
+            require(helper, guest.openMenu(provider).isPresent() && guest.containerMenu.slots.size() == 90,
+                    "Could not open double chest");
+            for (int i = 0; i < 4; i++) require(helper, guest.containerMenu.stillValid(guest), "Menu closed early");
+            var half = data(helper).get(initial.id()).orElseThrow();
+            var used = KeyRingItem.keys(ring).getFirst();
+            require(helper, half.keys().getFirst().uses().equals(new KeyUses(1, 2))
+                    && used.get(LocksmithDataComponents.KEY_USES).equals(new KeyUses(1, 2))
+                    && used.isBarVisible(), "Wrong double chest use count or bar");
+            guest.closeContainer();
+            KeySlot.of(guest).set(ItemStack.EMPTY);
+            guest.setItemInHand(InteractionHand.OFF_HAND, copy);
+            require(helper, guest.openMenu(provider).isPresent() && guest.containerMenu.stillValid(guest)
+                    && guest.getOffhandItem().is(LocksmithItems.blank(KeyMaterial.COPPER))
+                    && data(helper).get(initial.id()).orElseThrow().keys().isEmpty()
+                    && !LocksmithAccessService.mayOpen(guest, pos), "Last visit did not consume shared grant");
+            guest.closeContainer();
+            KeySlot.of(guest).set(ring);
+            require(helper, guest.openMenu(provider).isEmpty(), "Stale ring copy reopened");
+        } finally {
+            guest.closeContainer();
+            level.getServer().getPlayerList().remove(guest);
+            cleanup(helper, fixture);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void ringSpendsShortestGrantAndPreservesOtherKeys(GameTestHelper helper) {
+        var fixture = createLock(helper);
+        var owner = fixture.owner();
+        var guest = helper.makeMockServerPlayerInLevel();
+        var pos = helper.absolutePos(CHEST);
+        var level = helper.getLevel();
+        try {
+            guest.snapTo(pos.getX() + .5, pos.getY(), pos.getZ() - 1, 0, 0);
+            owner.getAbilities().instabuild = false;
+            var lock = fixture.record();
+            var keys = new ArrayList<ItemStack>();
+            for (var metal : List.of(KeyMaterial.NETHERITE, KeyMaterial.IRON, KeyMaterial.GOLD)) {
+                owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LocksmithItems.blank(metal)));
+                int button = metal == KeyMaterial.GOLD ? LocksmithManagementMenu.LIMITED_KEY_BASE + 1
+                        : LocksmithManagementMenu.BIND_KEY;
+                require(helper, menuFor(owner, lock, true, false).clickMenuButton(owner, button), "Issue failed");
+                owner.closeContainer();
+                keys.add(findBoundKey(owner).split(1));
+                lock = data(helper).get(lock.id()).orElseThrow();
+            }
+            var ring = new ItemStack(LocksmithItems.KEY_RING);
+            ring.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(keys));
+            KeySlot.of(guest).set(ring);
+            var provider = level.getBlockState(pos).getMenuProvider(level, pos);
+            for (var role : List.of(MemberRole.BLOCKED, MemberRole.MANAGER, MemberRole.USER)) {
+                var next = lock.withMembers(List.of(new MemberEntry(guest.getUUID(), "Guest", role)));
+                require(helper, data(helper).replace(lock, next), "Could not change role");
+                lock = next;
+                boolean opened = guest.openMenu(provider).isPresent();
+                require(helper, opened == (role != MemberRole.BLOCKED), "Role gate failed");
+                if (role == MemberRole.USER) break;
+                guest.closeContainer();
+                require(helper, data(helper).get(lock.id()).orElseThrow().equals(lock), "Role charged");
+            }
+            var remaining = KeyRingItem.keys(ring);
+            require(helper, remaining.size() == 2 && ItemStack.matches(keys.getFirst(), remaining.getFirst())
+                    && ItemStack.matches(keys.get(1), remaining.get(1))
+                    && countItem(guest, LocksmithItems.blank(KeyMaterial.GOLD)) == 1,
+                    "Wrong ring key spent or missing blank");
+            var spent = data(helper).get(lock.id()).orElseThrow();
+            require(helper, data(helper).replace(spent, spent.rotateKeys()) && !guest.containerMenu.stillValid(guest),
+                    "Rotation did not cancel last visit");
+        } finally {
+            guest.closeContainer();
+            level.getServer().getPlayerList().remove(guest);
             cleanup(helper, fixture);
         }
         helper.succeed();
@@ -349,6 +471,10 @@ public final class LocksmithManagementMenuGameTest {
 
     private static Fixture createLock(GameTestHelper helper) {
         helper.setBlock(CHEST, Blocks.CHEST);
+        return lockPlacedChest(helper);
+    }
+
+    private static Fixture lockPlacedChest(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LocksmithItems.PADLOCK));
         require(helper, LocksmithAuthority.applyPadlock(

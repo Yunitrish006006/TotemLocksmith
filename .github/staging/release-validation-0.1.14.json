@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-locksmith-0.1.14.jar",
-  "sha512": "c7025183e9fe65350eb4d5cfa40cd25d9e7feb74f422b5fa1834b0ca6d732f0af59ed1d69ad344019c97ad50165bf36a5d3ed5d7aa96213e5f1d060eb5f02d79",
+  "sha512": "7e37c0228021280378ad103ea5a2b2cac2b26f60520ea13e21e8496a79d640286570a86673080a2196220723862a287d14008269a7e5bbf1cc84eeff2ca0bdee",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 / Java 25. 16 unit tests and 29 server GameTests passed, including material recipes, legacy grants, command and menu issuance, mixed rings, recycling, limits and creative overflow. Eight 16x16 sprites and four locales verified. Production inventory, management and Observer screenshots inspected, including the fifth key after scrolling. Focused 26.4 three-JVM Observer management relay passed before the final issuance guards and layout spacing adjustment. Exact-source Build and Production Runtime required in CI.",
-  "independent_review": "Independent review of material keys and management. Added creative capacity and configured grant limit checks, covered both with regression tests and verified list hitboxes after scroll. Follow-up reviews passed. No publication."
+  "validation_scope": "MC 26.4, Java 25. 17 unit tests and 31 server GameTests passed, including double chest, exhaustion, copy, role, rotation and ring cases. Four locale key and format checks passed. Inspected production inventory screenshots and reran the management production test successfully after an interrupted full local run. Verified custom issue, read-only redaction, cursor, input suppression and close. Focused 26.4 three-JVM Observer management run passed. Exact-source Build (including restart) and Production Runtime required in CI.",
+  "independent_review": "Independent read-only review of tree 1c63109f (grant persistence, server authority, copies, final use, UI and Observer). No blockers. Documented stale snapshot refresh after concurrent use. No publication."
 }

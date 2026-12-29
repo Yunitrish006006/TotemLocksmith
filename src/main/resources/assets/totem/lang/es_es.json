@@ -74,8 +74,8 @@
   "gui.totem.locksmith.role.manager": "Administrador",
   "gui.totem.locksmith.role.user": "Usuario",
   "gui.totem.locksmith.role.blocked": "Bloqueado",
-  "gui.totem.locksmith.management.issue_hint": "Sostén una llave en blanco.",
-  "gui.totem.locksmith.management.issue_hint_2": "Prioridad a la mano principal.",
+  "gui.totem.locksmith.management.issue_hint": "Sujeta una llave",
+  "gui.totem.locksmith.management.issue_hint_2": "Usos (opcional)",
   "gui.totem.locksmith.management.issue_key": "Emitir llave",
   "gui.totem.locksmith.management.active_keys": "%s llaves activas",
   "gui.totem.locksmith.management.no_keys": "No se ha emitido ninguna llave física.",
@@ -117,5 +117,8 @@
   "item.totem.locksmith.key_blank_netherite": "Llave de netherita en blanco",
   "item.totem.locksmith.bound_key_netherite": "Llave de netherita vinculada",
   "book.totem.locksmith_manual.recipe.page.6": "Llave de netherita en blanco\n\n",
-  "message.totem.locksmith.key_inventory_full": "Deja un espacio libre en el inventario para la nueva llave."
+  "message.totem.locksmith.key_inventory_full": "Deja un espacio libre en el inventario para la nueva llave.",
+  "tooltip.totem.locksmith.key_uses": "Usos restantes: %s",
+  "message.totem.locksmith.invalid_uses": "Introduce un número positivo dentro del límite del metal.",
+  "book.totem.locksmith_manual.uses": "USOS DE LLAVES\n\nCobre 16, hierro 128, oro 512, netherita ∞. Deja Usos vacío para usar ese valor.\n\nSi hace falta una llave, se usa la que tenga menos usos. Al agotarse vuelve a ser una llave en blanco."
 }

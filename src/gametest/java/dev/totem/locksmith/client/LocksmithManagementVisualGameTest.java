@@ -2,7 +2,9 @@ package dev.totem.locksmith.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.core.api.v1.client.observer.*;
+import dev.totem.locksmith.domain.KeyUses;
 import dev.totem.locksmith.domain.KeyMaterial;
+import net.minecraft.client.input.CharacterEvent;
 import dev.totem.locksmith.gametest.mixin.client.KeyTestLayout;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -108,7 +110,7 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
                 view.keyPressed(new KeyEvent(69, 0, 0, false));
                 if (ClientPacketProbe.sends != 0 || stops.get() != 0 || !view.observerTab().equals("KEYS")
                         || view.getMenu().getCarried().getCount() != 3 || provider.capture(view, 3).isPresent()
-                        || view.observerSnapshot().keys().stream().anyMatch(key -> !key.label().isEmpty()
+                        || view.observerSnapshot().keys().stream().anyMatch(key -> key.uses().limited() || !key.label().isEmpty()
                         || !key.keyId().equals(new UUID(0L, 0L))))
                     throw new AssertionError("Observer input, cursor or key redaction failed");
             });
@@ -162,11 +164,14 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
                     throw new AssertionError("Server-opened screen has the wrong menu or lock snapshot");
                 }
                 click(screen, 205, 42);
+                click(screen, 158, 71);
+                if (!screen.charTyped(new CharacterEvent('7'))) throw new AssertionError("Could not enter use limit");
                 click(screen, 230, 71);
             });
             context.waitFor(client -> client.gui.screen() instanceof LocksmithManagementScreen screen
                     && screen.observerSnapshot().keys().size() == 1
-                    && screen.observerSnapshot().keys().getFirst().material() == KeyMaterial.COPPER);
+                    && screen.observerSnapshot().keys().getFirst().material() == KeyMaterial.COPPER
+                    && screen.observerSnapshot().keys().getFirst().uses().equals(new KeyUses(7, 7)));
         } finally {
             context.runOnClient(client -> client.setScreenAndShow(null));
             singleplayer.getServer().runOnServer(server -> {
@@ -237,13 +242,13 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
                         new LocksmithManagementOpenData.KeyView(
                                 UUID.fromString("30000000-0000-0000-0000-000000000001"), "倉庫鑰匙"),
                         new LocksmithManagementOpenData.KeyView(
-                                UUID.fromString("30000000-0000-0000-0000-000000000002"), "採礦隊鑰匙", KeyMaterial.COPPER),
+                                UUID.fromString("30000000-0000-0000-0000-000000000002"), "採礦隊鑰匙", KeyMaterial.COPPER, new KeyUses(3, 16)),
                         new LocksmithManagementOpenData.KeyView(
-                                UUID.fromString("30000003-0000-0000-0000-000000000003"), "商店鑰匙", KeyMaterial.GOLD),
+                                UUID.fromString("30000003-0000-0000-0000-000000000003"), "商店鑰匙", KeyMaterial.GOLD, new KeyUses(512, 512)),
                         new LocksmithManagementOpenData.KeyView(
                                 UUID.fromString("30000004-0000-0000-0000-000000000004"), "地獄基地", KeyMaterial.NETHERITE),
                         new LocksmithManagementOpenData.KeyView(
-                                UUID.fromString("30000005-0000-0000-0000-000000000005"), "農場鑰匙", KeyMaterial.COPPER)
+                                UUID.fromString("30000005-0000-0000-0000-000000000005"), "農場鑰匙", KeyMaterial.COPPER, new KeyUses(1, 5))
                 ),
                 List.of(
                         new LocksmithManagementOpenData.PlayerView(
