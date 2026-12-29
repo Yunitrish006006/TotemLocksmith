@@ -13,6 +13,8 @@ import dev.totem.core.api.v1.client.observer.ObserverReadOnlyScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.PreeditEvent;
@@ -38,6 +40,8 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     private int memberScroll;
     private int candidateScroll;
     private int keyScroll;
+    private EditBox uses;
+    private Button issue;
     private final boolean observerReadOnly;
     private final Runnable observerStop;
     private boolean stopped;
@@ -58,6 +62,35 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     protected void init() {
         super.init();
         inventoryLabelY = 10_000;
+        if (observerReadOnly) return;
+        uses = addRenderableWidget(new EditBox(font, leftPos + 147, topPos + 63, 44, 19, uses,
+                Component.translatable("gui.totem.locksmith.management.issue_hint_2")));
+        uses.setMaxLength(3);
+        issue = addRenderableWidget(Button.builder(Component.translatable("gui.totem.locksmith.management.issue_key"),
+                button -> issueKey()).bounds(leftPos + 197, topPos + 63, 76, 19).build());
+        uses.setResponder(value -> updateIssueControls());
+        updateIssueControls();
+    }
+
+    private void updateIssueControls() {
+        uses.setVisible(tab == Tab.KEYS);
+        issue.setVisible(tab == Tab.KEYS);
+        if (!uses.isVisible()) return;
+        var material = LocksmithItems.blankMaterial(KeyIssuance.heldBlank(minecraft.player));
+        String input = uses.getValue();
+        boolean valid = input.isEmpty() || (input.matches("[1-9][0-9]{0,2}") && material != null
+                && Integer.parseInt(input) <= material.maxCustomUses());
+        uses.setTextColor(valid ? 0xFFE0E0E0 : 0xFFFF5555);
+        issue.active = material != null && valid;
+        uses.setHint(material == null ? Component.empty() :
+                Component.literal(material.defaultUses() == 0 ? "∞" : Integer.toString(material.defaultUses())));
+    }
+
+    private void issueKey() {
+        updateIssueControls();
+        if (!issue.active) return;
+        sendButton(uses.getValue().isEmpty() ? LocksmithManagementMenu.BIND_KEY
+                : LocksmithManagementMenu.LIMITED_KEY_BASE + Integer.parseInt(uses.getValue()));
     }
 
     @Override
@@ -82,7 +115,9 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
 
         for (int i = 0; i < Tab.values().length; i++) {
             if (inside(x, y, leftPos + 10 + i * (TAB_W + 5), topPos + TAB_Y, TAB_W, 18)) {
+                setFocused(null);
                 tab = Tab.values()[i];
+                updateIssueControls();
                 return true;
             }
         }
@@ -122,7 +157,13 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
         return observerReadOnly || super.mouseReleased(event);
     }
     @Override public boolean keyPressed(KeyEvent event) {
-        if (!observerReadOnly) return super.keyPressed(event);
+        if (!observerReadOnly) {
+            if (uses.isFocused() && (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) {
+                issueKey();
+                return true;
+            }
+            return super.keyPressed(event);
+        }
         if (event.key() == InputConstants.KEY_ESCAPE) onClose();
         return true;
     }
@@ -337,9 +378,7 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
                 leftPos + 34, top + 1, 0xFF493A2E, false);
         graphics.text(font, Component.translatable("gui.totem.locksmith.management.issue_hint_2"),
                 leftPos + 34, top + 12, 0xFF806F61, false);
-        drawButton(graphics, leftPos + 197, top, 76, 19,
-                Component.translatable("gui.totem.locksmith.management.issue_key"), false,
-                inside(mouseX, mouseY, leftPos + 197, top, 76, 19), true);
+        if (!observerReadOnly) updateIssueControls();
 
         int listTop = top + 32;
         graphics.text(font, Component.translatable("gui.totem.locksmith.management.active_keys", snapshot.keys().size()),
@@ -364,9 +403,10 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
             graphics.item(keyIcon, leftPos + 13, y + 1);
             if (inside(mouseX, mouseY, leftPos + 13, y + 1, 16, 16))
                 graphics.setTooltipForNextFrame(font, keyIcon.getHoverName(), mouseX, mouseY);
-            graphics.text(font, trim(key.label(), 110), leftPos + 34, y + 6, 0xFF40352C, false);
+            graphics.text(font, trim(key.label(), 78), leftPos + 34, y + 6, 0xFF40352C, false);
             String shortId = key.keyId().toString().substring(0, 8);
-            graphics.text(font, shortId, leftPos + 145, y + 6, 0xFF807161, false);
+            graphics.text(font, key.uses().display(), leftPos + 116, y + 6, 0xFF493A2E, false);
+            graphics.text(font, shortId, leftPos + 169, y + 6, 0xFF807161, false);
             int revokeX = leftPos + 225;
             drawButton(graphics, revokeX, y + 2, 47, 15,
                     Component.translatable("gui.totem.locksmith.management.revoke"), false,
@@ -444,10 +484,6 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     private boolean clickKeys(double x, double y) {
         LocksmithManagementOpenData snapshot = menu.snapshot();
         int top = topPos + 63;
-        if (inside(x, y, leftPos + 197, top, 76, 19)) {
-            sendButton(LocksmithManagementMenu.BIND_KEY);
-            return true;
-        }
         int listTop = top + 48;
         for (int row = 0; row < KEY_ROWS; row++) {
             int index = keyScroll + row;

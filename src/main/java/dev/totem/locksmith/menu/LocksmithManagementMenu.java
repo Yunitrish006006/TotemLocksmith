@@ -3,6 +3,7 @@ package dev.totem.locksmith.menu;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.AutomationMode;
 import dev.totem.locksmith.domain.KeyGrant;
+import dev.totem.locksmith.domain.KeyUses;
 import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.domain.MemberEntry;
 import dev.totem.locksmith.domain.MemberRole;
@@ -36,6 +37,7 @@ public final class LocksmithManagementMenu extends AbstractContainerMenu {
     public static final int MEMBER_REMOVE_BASE = 200;
     public static final int CANDIDATE_ADD_BASE = 300;
     public static final int KEY_REVOKE_BASE = 400;
+    public static final int LIMITED_KEY_BASE = 500;
     public static final int MAX_ROWS = 32;
 
     private LocksmithManagementOpenData snapshot;
@@ -107,7 +109,10 @@ public final class LocksmithManagementMenu extends AbstractContainerMenu {
             return replaceAndRefresh(actor, record, record.withModes(record.accessMode(), mode));
         }
         if (buttonId == BIND_KEY) {
-            return bindKey(actor, record);
+            return bindKey(actor, record, 0);
+        }
+        if (buttonId > LIMITED_KEY_BASE && buttonId <= LIMITED_KEY_BASE + KeyUses.MAX) {
+            return bindKey(actor, record, buttonId - LIMITED_KEY_BASE);
         }
         if (buttonId == ROTATE_KEYS) {
             if (!mayManage(actor, record, true)) return denied(actor);
@@ -137,9 +142,9 @@ public final class LocksmithManagementMenu extends AbstractContainerMenu {
         return false;
     }
 
-    private boolean bindKey(ServerPlayer actor, LockRecord record) {
+    private boolean bindKey(ServerPlayer actor, LockRecord record, int uses) {
         if (!mayManage(actor, record, false)) return denied(actor);
-        var result = KeyIssuance.issue(actor, record, "Key " + (record.keys().size() + 1));
+        var result = KeyIssuance.issue(actor, record, "Key " + (record.keys().size() + 1), uses);
         if (result.error() != null) {
             actor.sendOverlayMessage(Component.translatable(result.error()));
             return false;

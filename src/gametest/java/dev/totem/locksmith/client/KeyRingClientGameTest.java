@@ -3,6 +3,7 @@ package dev.totem.locksmith.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.core.api.v1.client.observer.*;
 import dev.totem.locksmith.component.KeyBinding;
+import dev.totem.locksmith.domain.KeyUses;
 import dev.totem.locksmith.domain.KeyMaterial;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.*;
@@ -49,6 +50,8 @@ public final class KeyRingClientGameTest implements FabricClientGameTest {
                     inventory.setItem(11 + col, new ItemStack(LocksmithItems.blank(material)));
                     var sample = new ItemStack(LocksmithItems.bound(material));
                     sample.set(LocksmithDataComponents.KEY_BINDING, new KeyBinding(UUID.randomUUID(), UUID.randomUUID(), 1));
+                    if (material.defaultUses() > 0) sample.set(LocksmithDataComponents.KEY_USES,
+                            new KeyUses(material.defaultUses() * (col + 1) / 4, material.defaultUses()));
                     inventory.setItem(20 + col, sample);
                 }
                 if (remnant) {

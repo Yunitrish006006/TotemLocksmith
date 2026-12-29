@@ -1,6 +1,8 @@
 package dev.totem.locksmith.command;
 
 import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import dev.totem.locksmith.domain.KeyUses;
 import net.minecraft.commands.suggestions.SuggestionProviders;
 import dev.totem.locksmith.config.LocksmithConfig;
 import dev.totem.locksmith.domain.AccessMode;
@@ -73,7 +75,10 @@ public final class LocksmithCommands {
                                             EntityArgument.getPlayer(context, "player"))))));
             root.then(Commands.literal("key")
                     .then(Commands.literal("bind").executes(context -> bindKey(
-                            context.getSource().getPlayerOrException(), "Key")))
+                            context.getSource().getPlayerOrException(), 0))
+                            .then(Commands.argument("uses", IntegerArgument.integer(1, KeyUses.MAX))
+                                    .executes(context -> bindKey(context.getSource().getPlayerOrException(),
+                                            IntegerArgument.getInteger(context, "uses")))))
                     .then(Commands.literal("revoke")
                             .then(Commands.argument("key", UuidArgument.uuid())
                                     .executes(context -> revokeKey(
@@ -159,12 +164,12 @@ public final class LocksmithCommands {
                 .filter(entry -> !entry.playerId().equals(target.getUUID())).toList()));
     }
 
-    private static int bindKey(ServerPlayer player, String label) {
+    private static int bindKey(ServerPlayer player, int uses) {
         Optional<LockRecord> found = target(player);
         if (found.isEmpty()) return failure(player, "message.totem.locksmith.no_target");
         LockRecord record = found.get();
         if (!mayManage(player, record, false)) return failure(player, "message.totem.locksmith.denied");
-        var result = KeyIssuance.issue(player, record, label);
+        var result = KeyIssuance.issue(player, record, "Key", uses);
         if (result.error() != null) return failure(player, result.error());
         player.sendSystemMessage(Component.translatable("message.totem.locksmith.key_bound", result.keyId().toString()));
         return 1;

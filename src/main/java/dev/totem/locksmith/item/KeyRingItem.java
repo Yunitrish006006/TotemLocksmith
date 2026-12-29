@@ -69,8 +69,13 @@ public final class KeyRingItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> text, TooltipFlag flag) {
-        text.accept(Component.translatable("tooltip.totem.locksmith.ring_count", keys(stack).size(), CAPACITY)
+        var keys = keys(stack);
+        text.accept(Component.translatable("tooltip.totem.locksmith.ring_count", keys.size(), CAPACITY)
                 .withStyle(ChatFormatting.GOLD));
+        for (var key : keys) {
+            text.accept(key.getHoverName().copy().append("  ").append(BoundKeyItem.usesText(key))
+                    .withStyle(ChatFormatting.GRAY));
+        }
         text.accept(Component.translatable("tooltip.totem.locksmith.ring_use").withStyle(ChatFormatting.GRAY));
     }
 }

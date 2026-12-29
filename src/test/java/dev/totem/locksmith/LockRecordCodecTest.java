@@ -3,6 +3,7 @@ package dev.totem.locksmith;
 import com.mojang.serialization.JsonOps;
 import dev.totem.locksmith.domain.ContainerKind;
 import dev.totem.locksmith.domain.KeyGrant;
+import dev.totem.locksmith.domain.KeyUses;
 import dev.totem.locksmith.domain.KeyMaterial;
 import dev.totem.locksmith.domain.LockLocation;
 import dev.totem.locksmith.domain.LockRecord;
@@ -42,6 +43,20 @@ class LockRecordCodecTest {
             assertEquals(new KeyGrant(id, "Home", 3, KeyMaterial.IRON),
                     KeyGrant.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
         }
+    }
+
+    @Test
+    void useBudgetSurvivesSaveAndLegacyKeysStayUnlimited() {
+        var grant = new KeyGrant(UUID.randomUUID(), "Mine", 1, KeyMaterial.COPPER, new KeyUses(3, 16));
+        var json = KeyGrant.CODEC.encodeStart(JsonOps.INSTANCE, grant.spendOne()).getOrThrow().getAsJsonObject();
+        assertEquals(new KeyUses(2, 16), KeyGrant.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().uses());
+        json.remove("uses");
+        assertEquals(KeyUses.UNLIMITED, KeyGrant.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().uses());
+        assertThrows(IllegalArgumentException.class, () -> new KeyUses(0, 16));
+        assertThrows(IllegalArgumentException.class, () -> new KeyUses(2, 1));
+        assertThrows(IllegalArgumentException.class, () -> new KeyUses(1, 1000));
+        assertEquals(List.of(128, 16, 512, 0), java.util.Arrays.stream(KeyMaterial.values())
+                .map(KeyMaterial::defaultUses).toList());
     }
 
     @Test

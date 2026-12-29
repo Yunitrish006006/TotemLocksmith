@@ -21,18 +21,32 @@ The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
 
 ## Key materials
 
-Use a different metal for each building or storage network. The metal changes the item's appearance and name, with identical access checks for all keys. Existing blanks and bound keys keep their IDs and display as iron.
+Use a different metal for each building or storage network. The metal sets the default use count. All keys follow the same access rules. Existing blanks and bound keys keep their IDs and display as iron.
 
-| Blank | Ingredients | Output |
-| --- | --- | --- |
-| Iron | 5 Iron Nuggets | 2 |
-| Copper | 5 Copper Ingots | 2 |
-| Gold | 5 Gold Nuggets | 2 |
-| Netherite | 1 Netherite Ingot above 1 Iron Key Blank | 1 |
+| Blank | Ingredients | Output | Default uses |
+| --- | --- | --- | --- |
+| Iron | 5 Iron Nuggets | 2 | 128 |
+| Copper | 5 Copper Ingots | 2 | 16 |
+| Gold | 5 Gold Nuggets | 2 | 512 |
+| Netherite | 1 Netherite Ingot above 1 Iron Key Blank | 1 | Unlimited |
 
 For the first three recipes, use the key shape shown in the manual. Hold a blank and choose **Issue Key** in the Keys tab. The main hand takes priority. A purple gem marks a bound key. Craft a bound key by itself to recover a blank of the same metal. Revoke its grant separately in the Keys tab. All four metals can share one Key Ring.
 
 Dropped Netherite keys and blanks resist fire. A Key Ring keeps its own item properties regardless of the keys inside.
+
+### Limited keys
+
+Owners and managers can leave **Uses** empty for the default or enter a positive number up to the metal’s limit. Netherite accepts an optional limit of 1–999. The command equivalent is `/locksmith key bind [uses]`. Previously issued keys stay unlimited.
+
+Each successful opening that requires a key costs one use, even for a double chest. Owners, managers and players already entitled to open without a key spend nothing. The server chooses the matching grant with the fewest uses left across both hands and the key slot, using unlimited grants last. All copies share that grant. Repair, Mending and Unbreaking cannot change it.
+
+The item bar and tooltip show the last recorded count. Reopen **Keys** to read the latest server count if someone used a copy while the menu was open. If a grant changed, the first click refreshes the menu to prevent revoking the wrong key. The last use lets you finish the visit and frees a grant slot immediately. A hand-held key turns into a blank of the same metal. For a ring or the key slot, the blank goes to your inventory or drops at your feet if full.
+
+### 鑰匙使用次數
+
+手持空白鑰匙，在「鑰匙」頁輸入次數，再按「發行鑰匙」。留白時，銅為 16 次、鐵 128 次、金 512 次、獄髓無限次。可指定較小的正整數，獄髓可指定 1 至 999 次。舊鑰匙維持無限次。
+
+只有需要鑰匙且成功開啟容器才會扣一次，雙箱也只扣一次。伺服器優先使用剩餘次數最少的有效鑰匙，複製品共用額度。管理頁顯示開啟當下的次數，重新開啟可查最新數字。若其他玩家在此期間使用鑰匙，首次操作只會刷新畫面，避免誤撤其他鑰匙。最後一次仍可操作容器，用完退回同材質空白鑰匙。從鑰匙圈或專用格退回時會放進背包，背包滿了就掉在腳邊。
 
 ## Key slot and Key Ring
 

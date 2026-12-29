@@ -74,8 +74,8 @@
   "gui.totem.locksmith.role.manager": "Manager",
   "gui.totem.locksmith.role.user": "User",
   "gui.totem.locksmith.role.blocked": "Blocked",
-  "gui.totem.locksmith.management.issue_hint": "Hold a blank in either hand.",
-  "gui.totem.locksmith.management.issue_hint_2": "Main hand first. Same metal.",
+  "gui.totem.locksmith.management.issue_hint": "Hold a blank",
+  "gui.totem.locksmith.management.issue_hint_2": "Uses (optional)",
   "gui.totem.locksmith.management.issue_key": "Issue Key",
   "gui.totem.locksmith.management.active_keys": "%s active key(s)",
   "gui.totem.locksmith.management.no_keys": "No physical keys have been issued.",
@@ -117,5 +117,8 @@
   "item.totem.locksmith.key_blank_netherite": "Netherite Key Blank",
   "item.totem.locksmith.bound_key_netherite": "Bound Netherite Key",
   "book.totem.locksmith_manual.recipe.page.6": "Netherite Key Blank\n\n",
-  "message.totem.locksmith.key_inventory_full": "Free an inventory slot for the new key."
+  "message.totem.locksmith.key_inventory_full": "Free an inventory slot for the new key.",
+  "tooltip.totem.locksmith.key_uses": "Uses left: %s",
+  "message.totem.locksmith.invalid_uses": "Enter a positive number within the metal’s limit.",
+  "book.totem.locksmith_manual.uses": "KEY USES\n\nCopper 16, iron 128, gold 512, netherite ∞. Leave Uses empty for the default.\n\nEach opening that needs a key spends one use. The lowest count goes first. The last use returns a matching blank."
 }
