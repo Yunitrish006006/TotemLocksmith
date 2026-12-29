@@ -10,6 +10,7 @@
     "main": ["dev.totem.locksmith.TotemLocksmith"],
     "client": ["dev.totem.locksmith.client.TotemLocksmithClient"],
     "totem:observer_screen_provider": [
+      "dev.totem.locksmith.client.KeyInventoryObserver",
       "dev.totem.locksmith.client.LocksmithObserverScreenProvider"
     ]
   },

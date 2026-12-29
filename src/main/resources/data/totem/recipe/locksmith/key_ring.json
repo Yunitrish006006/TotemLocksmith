@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": { "S": "minecraft:string", "I": "minecraft:iron_nugget" },
+  "pattern": ["SI", "II"],
+  "result": { "id": "totem:locksmith/key_ring", "count": 1 }
+}

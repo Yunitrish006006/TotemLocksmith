@@ -1,6 +1,7 @@
 package dev.totem.locksmith.registry;
 
 import dev.totem.locksmith.item.BoundKeyItem;
+import dev.totem.locksmith.item.KeyRingItem;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput;
@@ -14,11 +15,14 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.function.Function;
+
 public final class LocksmithItems {
-    public static final Item PADLOCK = register("padlock", new Item.Properties().stacksTo(16), false);
-    public static final Item KEY_BLANK = register("key_blank", new Item.Properties(), false);
+    public static final Item PADLOCK = register("padlock", properties -> new Item(properties.stacksTo(16)));
+    public static final Item KEY_BLANK = register("key_blank", Item::new);
     public static final BoundKeyItem BOUND_KEY = (BoundKeyItem) register(
-            "bound_key", new Item.Properties().stacksTo(1), true);
+            "bound_key", BoundKeyItem::new);
+    public static final Item KEY_RING = register("key_ring", KeyRingItem::new);
     private static boolean initialized;
 
     private LocksmithItems() {
@@ -39,12 +43,10 @@ public final class LocksmithItems {
         initialized = true;
     }
 
-    private static Item register(String path, Item.Properties properties, boolean boundKey) {
+    private static Item register(String path, Function<Item.Properties, Item> factory) {
         Identifier id = Identifier.fromNamespaceAndPath("totem", "locksmith/" + path);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        Item item = boundKey
-                ? new BoundKeyItem(properties.setId(key))
-                : new Item(properties.setId(key));
+        Item item = factory.apply(new Item.Properties().setId(key));
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
@@ -52,5 +54,6 @@ public final class LocksmithItems {
         output.accept(PADLOCK);
         output.accept(KEY_BLANK);
         output.accept(BOUND_KEY);
+        output.accept(KEY_RING);
     }
 }

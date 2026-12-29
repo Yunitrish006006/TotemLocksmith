@@ -1,7 +1,7 @@
 {
   "itemGroup.totem_locksmith.main": "Totem Locksmith",
   "gamerule.totem.locksmith_require_physical_keys": "Require physical Locksmith keys",
-  "gamerule.totem.locksmith_require_physical_keys.description": "Require non-owners and non-managers to hold a valid bound key when accessing a locked container network.",
+  "gamerule.totem.locksmith_require_physical_keys.description": "Players other than owners and managers must hold or equip a valid key.",
   "item.totem.locksmith.padlock": "Padlock",
   "item.totem.locksmith.key_blank": "Key Blank",
   "item.totem.locksmith.bound_key": "Bound Key",
@@ -54,7 +54,7 @@
   "gui.totem.locksmith.management.tab.members": "Members",
   "gui.totem.locksmith.management.tab.keys": "Keys",
   "gui.totem.locksmith.management.immersive": "Immersive access",
-  "gui.totem.locksmith.management.immersive_hint": "Non-owner players need a Bound Key in hand.",
+  "gui.totem.locksmith.management.immersive_hint": "Hold or equip a valid Bound Key.",
   "gui.totem.locksmith.management.convenient": "Convenient access",
   "gui.totem.locksmith.management.convenient_hint": "Friends / allowlist / public modes can grant direct access.",
   "gui.totem.locksmith.management.access_mode": "Player access mode",
@@ -95,12 +95,17 @@
   "book.totem.locksmith_manual.page.4": "KEY BLANKS\n\nMake Key Blanks before issuing physical keys. The iron recipe uses five Iron Nuggets; the copper alternative uses five Copper Ingots. Both make two blanks. The next page shows the live recipes.",
   "book.totem.locksmith_manual.recipe.page.2": "KEY BLANK\n\n",
   "book.totem.locksmith_manual.page.5": "LOCK MANAGEMENT\n\nSneak and use an empty hand on a locked container or member Hopper. Owner and Manager players open Lock Management. Use the Keys tab, hold a Key Blank in either hand, then press Issue Key.",
-  "book.totem.locksmith_manual.page.6": "USING KEYS\n\nA valid Bound Key grants access only while it remains in the main hand or offhand. Revoke one key from the Keys tab, or let the Owner rotate every key. Blocked players stay denied even with a valid key.",
+  "book.totem.locksmith_manual.page.6": "USING KEYS\n\nHold a Bound Key or put it in the key slot above the offhand. Shift-click to equip. Revoke individual keys in Keys. Owners can rotate all keys. Blocked players still cannot open the lock.",
   "book.totem.locksmith_manual.page.7": "ACCESS & ROLES\n\nUse Members to add online players and click their role to cycle it. Owner can assign Manager. In immersive worlds non-owner players still need a Bound Key; convenient worlds can grant direct Friends, Allowlist, or Public access.",
   "book.totem.locksmith_manual.page.8": "NETWORKS & AUTOMATION\n\nInternal Hopper transfers inside one lock continue normally. Configure boundary automation from the Access tab. Breaking a middle Hopper leaves only the root component locked.",
   "book.totem.locksmith_manual.outlines": "Lock outlines\n\nAim with a padlock to preview in green. Sneak or hold a padlock or bound key to inspect.\n\nGold = owner\nBlue = manager\nRed = conflict or no management rights. Only the target is shown in red.",
   "book.totem.locksmith_manual.page.9": "REMOVAL & RECYCLING\n\nThe Owner can press Remove Lock in Lock Management to return one Padlock. A Bound Key can be placed by itself in crafting to recycle it into one Key Blank. Commands remain only as an administrator fallback.",
   "book.totem.locksmith_manual.recipe.loading": "Loading server recipe…",
   "book.totem.locksmith_manual.recipe.unavailable": "Recipe unavailable on this server",
-  "book.totem.locksmith_manual.recipe.live": "Live server recipe"
+  "book.totem.locksmith_manual.recipe.live": "Live server recipe",
+  "item.totem.locksmith.key_ring": "Key Ring",
+  "tooltip.totem.locksmith.ring_count": "%s/%s keys",
+  "tooltip.totem.locksmith.ring_use": "Right-click with a key to add it, or empty-handed to take one out.",
+  "book.totem.locksmith_manual.key_ring": "KEY RING\n\nRight-click the ring with a Bound Key to add it. Right-click with an empty cursor to take the last key out. Hold or equip the ring to use up to eight keys automatically.",
+  "book.totem.locksmith_manual.recipe.page.4": "Key Ring\n\n"
 }

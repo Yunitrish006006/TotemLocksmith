@@ -13,7 +13,8 @@ import dev.totem.locksmith.domain.LockState;
 import dev.totem.locksmith.persistence.LockMarkerAttachments;
 import dev.totem.locksmith.persistence.LocksmithSavedData;
 import dev.totem.locksmith.registry.LocksmithGameRules;
-import dev.totem.locksmith.registry.LocksmithItems;
+import dev.totem.locksmith.item.KeyRingItem;
+import dev.totem.locksmith.menu.KeySlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,15 +114,15 @@ public final class LocksmithAccessService {
         Set<AccessActor.HeldKey> held = new HashSet<>();
         collectKey(player.getMainHandItem(), held);
         collectKey(player.getOffhandItem(), held);
+        collectKey(KeySlot.of(player).getItem(), held);
         boolean friend = TotemFriendshipApi.areFriends(
                 player.level().getServer(), player.getUUID(), record.ownerId());
         return AccessActor.player(player.getUUID(), held, friend, false);
     }
 
     private static void collectKey(ItemStack stack, Set<AccessActor.HeldKey> target) {
-        if (!stack.is(LocksmithItems.BOUND_KEY)) return;
-        KeyBinding binding = stack.get(LocksmithDataComponents.KEY_BINDING);
-        if (binding != null) {
+        for (var key : KeyRingItem.keys(stack)) {
+            KeyBinding binding = key.get(LocksmithDataComponents.KEY_BINDING);
             target.add(new AccessActor.HeldKey(binding.lockId(), binding.keyId(), binding.epoch()));
         }
     }

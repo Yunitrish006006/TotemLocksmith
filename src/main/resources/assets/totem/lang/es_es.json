@@ -1,7 +1,7 @@
 {
   "itemGroup.totem_locksmith.main": "Cerrajero Totem",
   "gamerule.totem.locksmith_require_physical_keys": "Requerir llaves físicas de Cerrajero",
-  "gamerule.totem.locksmith_require_physical_keys.description": "Exige a quienes no sean propietarios ni administradores llevar una llave vinculada válida al acceder a una red de contenedores bloqueada.",
+  "gamerule.totem.locksmith_require_physical_keys.description": "Quienes no sean propietarios ni administradores deben llevar una llave válida en la mano o equipada.",
   "item.totem.locksmith.padlock": "Candado",
   "item.totem.locksmith.key_blank": "Llave en blanco",
   "item.totem.locksmith.bound_key": "Llave vinculada",
@@ -54,7 +54,7 @@
   "gui.totem.locksmith.management.tab.members": "Miembros",
   "gui.totem.locksmith.management.tab.keys": "Llaves",
   "gui.totem.locksmith.management.immersive": "Acceso inmersivo",
-  "gui.totem.locksmith.management.immersive_hint": "Los jugadores que no sean propietarios necesitan una llave vinculada en la mano.",
+  "gui.totem.locksmith.management.immersive_hint": "Sostén o equipa una llave vinculada válida.",
   "gui.totem.locksmith.management.convenient": "Acceso práctico",
   "gui.totem.locksmith.management.convenient_hint": "Los modos Amigos, lista de permitidos o público pueden conceder acceso directo.",
   "gui.totem.locksmith.management.access_mode": "Modo de acceso de jugadores",
@@ -95,12 +95,17 @@
   "book.totem.locksmith_manual.page.4": "LLAVES EN BLANCO\n\nFabrica llaves en blanco antes de emitir llaves físicas. La receta de hierro usa cinco pepitas de hierro; la alternativa de cobre usa cinco lingotes de cobre. Ambas producen dos llaves. La página siguiente muestra las recetas activas.",
   "book.totem.locksmith_manual.recipe.page.2": "LLAVE EN BLANCO\n\n",
   "book.totem.locksmith_manual.page.5": "GESTIÓN DE CANDADOS\n\nAgáchate y usa una mano vacía en un contenedor bloqueado o una tolva miembro. El propietario y los administradores abren Gestión de candados. Usa la pestaña Llaves, sostén una llave en blanco en cualquiera de las manos y pulsa Emitir llave.",
-  "book.totem.locksmith_manual.page.6": "USAR LLAVES\n\nUna llave vinculada válida da acceso solo mientras permanezca en la mano principal o secundaria. Revoca una llave desde la pestaña Llaves, o deja que el propietario rote todas las llaves. Los jugadores bloqueados siguen sin acceso incluso con una llave válida.",
+  "book.totem.locksmith_manual.page.6": "USAR LLAVES\n\nSostén la llave o pulsa Mayús y haz clic para equiparla sobre la mano secundaria. Revoca llaves en Llaves. El dueño puede rotarlas todas. El bloqueo sigue vigente.",
   "book.totem.locksmith_manual.page.7": "ACCESO Y ROLES\n\nUsa Miembros para añadir jugadores en línea y haz clic en su rol para alternarlo. El propietario puede asignar administradores. En mundos inmersivos, quienes no sean propietarios aún necesitan una llave vinculada; los mundos prácticos pueden conceder acceso directo a Amigos, lista de permitidos o público.",
   "book.totem.locksmith_manual.page.8": "REDES Y AUTOMATIZACIÓN\n\nLas transferencias internas de tolvas dentro de un candado continúan con normalidad. Configura la automatización de límites desde la pestaña Acceso. Romper una tolva intermedia deja bloqueado solo el componente raíz.",
   "book.totem.locksmith_manual.outlines": "Contornos\n\nApunta con el candado para ver la red en verde. Agáchate o usa un candado o llave vinculada para mirar.\n\nOro = dueño\nAzul = gestor\nRojo = conflicto o sin gestión. Solo se marca el bloque.",
   "book.totem.locksmith_manual.page.9": "ELIMINACIÓN Y RECICLAJE\n\nEl propietario puede pulsar Quitar candado en Gestión de candados para devolver un candado. Una llave vinculada puede colocarse sola en la mesa de fabricación para reciclarla en una llave en blanco. Los comandos solo quedan como alternativa para administradores.",
   "book.totem.locksmith_manual.recipe.loading": "Cargando receta del servidor…",
   "book.totem.locksmith_manual.recipe.unavailable": "La receta no está disponible en este servidor",
-  "book.totem.locksmith_manual.recipe.live": "Receta activa del servidor"
+  "book.totem.locksmith_manual.recipe.live": "Receta activa del servidor",
+  "item.totem.locksmith.key_ring": "Llavero",
+  "tooltip.totem.locksmith.ring_count": "%s/%s llaves",
+  "tooltip.totem.locksmith.ring_use": "Clic derecho con una llave para añadirla o sin ella para sacar una.",
+  "book.totem.locksmith_manual.key_ring": "LLAVERO\n\nHaz clic derecho en el llavero con una llave vinculada para añadirla o con el cursor vacío para sacar la última. Equípalo o sostenlo para usar hasta ocho llaves automáticamente.",
+  "book.totem.locksmith_manual.recipe.page.4": "Llavero\n\n"
 }

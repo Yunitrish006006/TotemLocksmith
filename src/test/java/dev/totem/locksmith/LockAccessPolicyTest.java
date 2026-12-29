@@ -31,6 +31,21 @@ class LockAccessPolicyTest {
     private static final UUID KEY = UUID.fromString("82c3cae3-a31f-4c4d-8c87-53cb93cfc352");
 
     @Test
+    void multipleKeysMustMatchLockGrantAndEpochOnTheSameKey() {
+        var lock = record(AccessMode.PRIVATE, AutomationMode.DENY, List.of(), List.of(new KeyGrant(KEY, "Home", 2)), 2);
+        var mismatched = Set.of(new AccessActor.HeldKey(LOCK, KEY, 1),
+                new AccessActor.HeldKey(LOCK, UUID.randomUUID(), 2),
+                new AccessActor.HeldKey(UUID.randomUUID(), KEY, 2));
+        assertFalse(LockAccessPolicy.evaluate(lock, AccessActor.player(ACTOR, mismatched, false, false),
+                AccessOperation.OPEN, true).allowed());
+        var keys = new java.util.HashSet<>(mismatched);
+        keys.add(new AccessActor.HeldKey(LOCK, KEY, 2));
+        var actor = AccessActor.player(ACTOR, keys, false, false);
+        assertTrue(LockAccessPolicy.evaluate(lock, actor, AccessOperation.OPEN, true).allowed());
+        assertFalse(LockAccessPolicy.evaluate(lock, actor, AccessOperation.CONFIGURE, true).allowed());
+    }
+
+    @Test
     void fixedPriorityKeepsOwnerAndAdminAboveBlocked() {
         LockRecord record = record(AccessMode.PUBLIC, AutomationMode.ALL,
                 List.of(new MemberEntry(ACTOR, "Actor", MemberRole.BLOCKED)),

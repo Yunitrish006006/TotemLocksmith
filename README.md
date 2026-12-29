@@ -19,9 +19,17 @@ The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
 3. Hold a Book or the Totem manual and use it on a Chest to record the Locksmith chapter.
 4. Owners and managers can sneak-use a locked container or its Hopper with an empty hand to open management.
 
+## Key slot and Key Ring
+
+Shift-click a Bound Key or a Key Ring to equip it above the offhand slot. The creative inventory tab has its own key slot too. With Remnant installed, the backpack and elytra stay in their respective slots above it.
+
+Craft a Key Ring in a 2×2 grid with string in the upper left and Iron Nuggets in the other three squares. Pick up a Bound Key with the cursor and right-click the ring to add it. Right-click the ring with an empty cursor to take back the most recently added key. The ring holds eight keys.
+
+Either hand and the key slot are checked automatically. Keys in ordinary inventory slots grant no access. The server still checks each grant, key rotation and blocked status. Keys never grant management rights. Equipped keys follow the keepInventory rule. The dedicated slot stays private during observation.
+
 ## Lock outlines
 
-Aim at a supported container or fixed Hopper while sneaking or holding a Padlock or bound key in either hand. Only the Padlock previews a new lock. Aim at the container where you would apply it. Move the crosshair away or stop inspecting to hide the outline.
+Aim at a supported container or fixed Hopper while sneaking or holding a Padlock, bound key or loaded Key Ring in either hand. Only the Padlock previews a new lock. Aim at the container where you would apply it. Move the crosshair away or stop inspecting to hide the outline.
 
 | Color | What you see |
 | --- | --- |

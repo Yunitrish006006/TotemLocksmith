@@ -9,16 +9,19 @@
       "dev.totem.locksmith.gametest.LocksmithRestartProbe"
     ],
     "fabric-gametest": [
+      "dev.totem.locksmith.service.KeyRingGameTest",
       "dev.totem.locksmith.service.LockOutlineGameTest",
       "dev.totem.locksmith.gametest.LocksmithNetworkGameTest",
       "dev.totem.locksmith.gametest.LocksmithCoreFriendshipGameTest",
       "dev.totem.locksmith.menu.LocksmithManagementMenuGameTest"
     ],
     "fabric-client-gametest": [
+      "dev.totem.locksmith.client.KeyRingClientGameTest",
       "dev.totem.locksmith.client.LockOutlineClientGameTest",
       "dev.totem.locksmith.client.LocksmithManagementVisualGameTest"
     ]
   },
+  "mixins": [{"config": "totem-locksmith-tests.mixins.json", "environment": "client"}],
   "depends": {
     "fabricloader": ">=0.19.3",
     "fabric-api": "*",

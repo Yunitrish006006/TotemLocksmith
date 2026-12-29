@@ -4,6 +4,10 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "BaseContainerBlockEntityMixin",
+    "CreativeKeySlotMixin",
+    "InventoryKeySlotMixin",
+    "KeySlotInvoker",
+    "PlayerKeySlotMixin",
     "BlockItemMixin",
     "HopperBlockEntityMixin",
     "PistonStructureResolverMixin",
