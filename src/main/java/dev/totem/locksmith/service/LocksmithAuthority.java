@@ -86,14 +86,52 @@ public final class LocksmithAuthority {
         });
     }
 
+    /** Shared, read-only preflight. Applying a lock always reruns it against current server state. */
+    static TopologyScanResult checkPadlock(ServerPlayer player, ServerLevel level, BlockPos position) {
+        if (!level.hasChunkAt(position)
+                || !FixedContainerTopologyResolver.isSupportedContainerState(level.getBlockState(position))) {
+            return TopologyScanResult.failure("unsupported_container");
+        }
+        LocksmithConfig config = LocksmithConfig.active();
+        int limit = Math.min(config.maxNetworkPositions(), LockRecord.MAX_NETWORK_POSITIONS);
+        TopologyScanResult scan = FixedContainerTopologyResolver.scan(level, position, limit);
+        if (!scan.successful()) return scan;
+        LockTopology topology = scan.topology().orElseThrow();
+        LocksmithSavedData data = LocksmithSavedData.forServer(level.getServer());
+        if (data.ownerLockCount(player.getUUID()) >= Math.min(config.maxLocksPerOwner(), LocksmithSavedData.MAX_LOCKS_PER_OWNER)) {
+            return TopologyScanResult.failure("owner_limit");
+        }
+        for (LockLocation location : topology.allPositions()) {
+            BlockEntity blockEntity = level.getBlockEntity(location.blockPos());
+            if (data.findAt(location).isPresent()
+                    || (blockEntity != null && LockMarkerAttachments.read(blockEntity).isPresent())) {
+                return TopologyScanResult.failure("already_locked");
+            }
+        }
+        for (LogicalContainerNode node : topology.containers()) {
+            for (LockLocation location : node.positions()) {
+                BlockEntity blockEntity = level.getBlockEntity(location.blockPos());
+                if (!(blockEntity instanceof BaseContainerBlockEntity container)) {
+                    return TopologyScanResult.failure("unsupported_container");
+                }
+                if (container.isLocked()) return TopologyScanResult.failure("vanilla_lock");
+                if (!config.allowUnpackedLootTables()
+                        && container instanceof RandomizableContainerBlockEntity randomizable
+                        && randomizable.getLootTable() != null) {
+                    return TopologyScanResult.failure("loot_table");
+                }
+            }
+        }
+        return scan;
+    }
+
     public static boolean applyPadlock(
             ServerPlayer player,
             ServerLevel level,
             BlockPos position,
             InteractionHand hand
     ) {
-        LocksmithConfig config = LocksmithConfig.active();
-        TopologyScanResult scan = FixedContainerTopologyResolver.scan(level, position, config.maxNetworkPositions());
+        TopologyScanResult scan = checkPadlock(player, level, position);
         if (!scan.successful()) {
             player.sendOverlayMessage(Component.translatable(
                     "message.totem.locksmith.apply_failed." + scan.error()));
@@ -101,34 +139,6 @@ public final class LocksmithAuthority {
         }
         LockTopology topology = scan.topology().orElseThrow();
         LocksmithSavedData data = LocksmithSavedData.forServer(level.getServer());
-        if (data.ownerLockCount(player.getUUID()) >= config.maxLocksPerOwner()) {
-            player.sendOverlayMessage(Component.translatable("message.totem.locksmith.apply_failed.owner_limit"));
-            return false;
-        }
-        for (LockLocation location : topology.allPositions()) {
-            BlockEntity blockEntity = level.getBlockEntity(location.blockPos());
-            if (data.findAt(location).isPresent()
-                    || (blockEntity != null && LockMarkerAttachments.read(blockEntity).isPresent())) {
-                player.sendOverlayMessage(Component.translatable("message.totem.locksmith.apply_failed.already_locked"));
-                return false;
-            }
-        }
-        for (LogicalContainerNode node : topology.containers()) {
-            for (LockLocation location : node.positions()) {
-                BlockEntity blockEntity = level.getBlockEntity(location.blockPos());
-                if (!(blockEntity instanceof BaseContainerBlockEntity container)) return false;
-                if (container.isLocked()) {
-                    player.sendOverlayMessage(Component.translatable("message.totem.locksmith.apply_failed.vanilla_lock"));
-                    return false;
-                }
-                if (!config.allowUnpackedLootTables()
-                        && container instanceof RandomizableContainerBlockEntity randomizable
-                        && randomizable.getLootTable() != null) {
-                    player.sendOverlayMessage(Component.translatable("message.totem.locksmith.apply_failed.loot_table"));
-                    return false;
-                }
-            }
-        }
         LockLocation clicked = LockLocation.of(level, position);
         LockLocation root = topology.containers().stream()
                 .filter(node -> node.contains(clicked))

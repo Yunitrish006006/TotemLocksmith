@@ -98,6 +98,7 @@
   "book.totem.locksmith_manual.page.6": "USING KEYS\n\nA valid Bound Key grants access only while it remains in the main hand or offhand. Revoke one key from the Keys tab, or let the Owner rotate every key. Blocked players stay denied even with a valid key.",
   "book.totem.locksmith_manual.page.7": "ACCESS & ROLES\n\nUse Members to add online players and click their role to cycle it. Owner can assign Manager. In immersive worlds non-owner players still need a Bound Key; convenient worlds can grant direct Friends, Allowlist, or Public access.",
   "book.totem.locksmith_manual.page.8": "NETWORKS & AUTOMATION\n\nInternal Hopper transfers inside one lock continue normally. Configure boundary automation from the Access tab. Breaking a middle Hopper leaves only the root component locked.",
+  "book.totem.locksmith_manual.outlines": "Lock outlines\n\nAim with a padlock to preview in green. Sneak or hold a padlock or bound key to inspect.\n\nGold = owner\nBlue = manager\nRed = conflict or no management rights. Only the target is shown in red.",
   "book.totem.locksmith_manual.page.9": "REMOVAL & RECYCLING\n\nThe Owner can press Remove Lock in Lock Management to return one Padlock. A Bound Key can be placed by itself in crafting to recycle it into one Key Blank. Commands remain only as an administrator fallback.",
   "book.totem.locksmith_manual.recipe.loading": "Loading server recipe…",
   "book.totem.locksmith_manual.recipe.unavailable": "Recipe unavailable on this server",

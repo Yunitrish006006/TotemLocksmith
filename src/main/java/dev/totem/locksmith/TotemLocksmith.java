@@ -12,6 +12,7 @@ import dev.totem.locksmith.persistence.LockMarkerAttachments;
 import dev.totem.locksmith.registry.LocksmithGameRules;
 import dev.totem.locksmith.registry.LocksmithItems;
 import dev.totem.locksmith.service.LocksmithAuthority;
+import dev.totem.locksmith.service.LockOutlineService;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,7 @@ public final class TotemLocksmith implements ModInitializer {
         LocksmithManual.register();
         LocksmithManagementInteraction.register();
         LocksmithAuthority.register();
+        LockOutlineService.register();
         LocksmithCommands.register();
         LOGGER.info("Totem Locksmith initialized with fixed-Hopper network authority");
     }

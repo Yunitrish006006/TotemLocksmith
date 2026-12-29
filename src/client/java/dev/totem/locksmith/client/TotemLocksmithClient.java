@@ -9,6 +9,7 @@ public final class TotemLocksmithClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LocksmithManualRecipeCache.register();
+        LockOutlineRenderer.register();
         LocksmithManualPageOverlay.register();
     }
 }
