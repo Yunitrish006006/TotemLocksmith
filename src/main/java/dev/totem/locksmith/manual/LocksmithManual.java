@@ -24,7 +24,8 @@ public final class LocksmithManual {
                     "book.totem.locksmith_manual.page.6",
                     "book.totem.locksmith_manual.page.7",
                     "book.totem.locksmith_manual.page.8",
-                    "book.totem.locksmith_manual.page.9"
+                    "book.totem.locksmith_manual.page.9",
+                    "book.totem.locksmith_manual.outlines"
             )
     );
 

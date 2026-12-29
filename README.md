@@ -17,7 +17,28 @@ The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
 1. Craft a Padlock.
 2. Use it on a Chest, Trapped Chest, or Barrel. Connected fixed Hoppers and supported containers share the same lock.
 3. Hold a Book or the Totem manual and use it on a Chest to record the Locksmith chapter.
-4. Sneak-use a locked root container with an empty hand to inspect its current policy; use `/locksmith` to manage it.
+4. Owners and managers can sneak-use a locked container or its Hopper with an empty hand to open management.
+
+## Lock outlines
+
+Aim at a supported container or fixed Hopper while sneaking or holding a Padlock or bound key in either hand. Only the Padlock previews a new lock. Aim at the container where you would apply it. Move the crosshair away or stop inspecting to hide the outline.
+
+| Color | What you see |
+| --- | --- |
+| Green | The container and connected blocks that would share a new lock. |
+| Gold | The loaded network you own. |
+| Blue | The loaded network you manage. |
+| Red | Just the target. You cannot apply a new lock here, the network is incomplete, or you lack management rights. |
+
+![Gold outline around a double chest, fixed Hopper and barrel under one lock](docs/images/lock-outline-owner.png)
+
+A red outline does not decide whether you can open a container. Keys and ordinary access never grant a map of a protected network. The server checks each viewer's aim, equipment and role every five ticks, up to normal block reach capped at six blocks. A preview does not consume a padlock or load chunks. Applying the lock runs the checks again. Outlines follow the exterior of adjacent block volumes and respect walls.
+
+### 中文操作說明
+
+手持掛鎖、已綁定鑰匙或蹲下，瞄準箱子、陷阱箱、木桶或固定漏斗。只有手持掛鎖瞄準容器時會預覽新鎖。綠框是可上鎖範圍，金框是自己擁有的網路，藍框是自己管理的網路。紅框只標示目前這一格，表示無法加鎖、網路不完整或沒有管理權。持有鑰匙能否開箱仍由存取規則決定。
+
+移開準星或結束查看動作就會隱藏框線。擁有者與管理者可空手蹲下對上鎖容器或相連漏斗按右鍵，開啟管理介面。
 
 ## World Rule
 
