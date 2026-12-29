@@ -2,30 +2,24 @@ package dev.totem.locksmith.command;
 
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionProviders;
-import dev.totem.locksmith.component.KeyBinding;
-import dev.totem.locksmith.component.LocksmithDataComponents;
 import dev.totem.locksmith.config.LocksmithConfig;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.AutomationMode;
-import dev.totem.locksmith.domain.KeyGrant;
 import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.domain.MemberEntry;
 import dev.totem.locksmith.domain.MemberRole;
 import dev.totem.locksmith.persistence.LocksmithSavedData;
-import dev.totem.locksmith.registry.LocksmithItems;
+import dev.totem.locksmith.service.KeyIssuance;
 import dev.totem.locksmith.service.LocksmithAuthority;
 import dev.totem.locksmith.service.LocksmithAccessService;
 import dev.totem.locksmith.service.ResolvedLock;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
-import net.minecraft.util.Prediction;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -170,26 +164,9 @@ public final class LocksmithCommands {
         if (found.isEmpty()) return failure(player, "message.totem.locksmith.no_target");
         LockRecord record = found.get();
         if (!mayManage(player, record, false)) return failure(player, "message.totem.locksmith.denied");
-        InteractionHand hand = player.getMainHandItem().is(LocksmithItems.KEY_BLANK)
-                ? InteractionHand.MAIN_HAND
-                : player.getOffhandItem().is(LocksmithItems.KEY_BLANK) ? InteractionHand.OFF_HAND : null;
-        if (hand == null) return failure(player, "message.totem.locksmith.need_key_blank");
-        UUID keyId = UUID.randomUUID();
-        KeyGrant grant = new KeyGrant(keyId, label, record.keyEpoch());
-        List<KeyGrant> keys = new ArrayList<>(record.keys());
-        keys.add(grant);
-        LockRecord replacement;
-        try {
-            replacement = record.withKeys(keys);
-        } catch (IllegalArgumentException limit) {
-            return failure(player, "message.totem.locksmith.key_limit");
-        }
-        if (!data(player).replace(record, replacement)) return failure(player, "message.totem.locksmith.stale");
-        if (!player.getAbilities().instabuild) player.getItemInHand(hand).shrink(1);
-        ItemStack key = new ItemStack(LocksmithItems.BOUND_KEY);
-        key.set(LocksmithDataComponents.KEY_BINDING, new KeyBinding(record.id(), keyId, record.keyEpoch()));
-        if (!player.getInventory().add(key)) player.drop(key, false, Prediction.SERVER_ONLY);
-        player.sendSystemMessage(Component.translatable("message.totem.locksmith.key_bound", keyId.toString()));
+        var result = KeyIssuance.issue(player, record, label);
+        if (result.error() != null) return failure(player, result.error());
+        player.sendSystemMessage(Component.translatable("message.totem.locksmith.key_bound", result.keyId().toString()));
         return 1;
     }
 

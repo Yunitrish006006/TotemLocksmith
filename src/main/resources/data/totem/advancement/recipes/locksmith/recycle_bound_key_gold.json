@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_bound_key_gold": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "totem:locksmith/bound_key_gold" }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipes": "totem:locksmith/recycle_bound_key_gold" }
+    }
+  },
+  "requirements": [["has_bound_key_gold", "has_the_recipe"]],
+  "rewards": { "recipes": ["totem:locksmith/recycle_bound_key_gold"] }
+}

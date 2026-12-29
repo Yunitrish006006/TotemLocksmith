@@ -18,7 +18,7 @@ public final class LocksmithMenus {
                     new ExtendedMenuType<>(
                             (containerId, inventory, data) -> new LocksmithManagementMenu(
                                     clientType(), containerId, inventory, data),
-                            LocksmithManagementOpenData.STREAM_CODEC
+                            LocksmithManagementOpenData.MENU_CODEC
                     )
             );
 

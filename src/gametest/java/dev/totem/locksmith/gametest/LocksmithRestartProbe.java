@@ -3,6 +3,7 @@ package dev.totem.locksmith.gametest;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.AutomationMode;
 import dev.totem.locksmith.domain.KeyGrant;
+import dev.totem.locksmith.domain.KeyMaterial;
 import dev.totem.locksmith.domain.LockLocation;
 import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.persistence.LockMarkerAttachments;
@@ -66,7 +67,7 @@ public final class LocksmithRestartProbe implements ModInitializer {
             LockRecord record = LockRecord.create(LOCK_ID, OWNER_ID, "Restart Owner",
                             LockLocation.of(level, ROOT), topology.containers(), topology.connectors())
                     .withModes(AccessMode.PUBLIC, AutomationMode.ALL)
-                    .withKeys(java.util.List.of(new KeyGrant(KEY_ID, "Restart Key", 0)));
+                    .withKeys(java.util.List.of(new KeyGrant(KEY_ID, "Restart Key", 0, KeyMaterial.NETHERITE)));
             require(data.create(record), "Could not seed lock record");
             record.allPositions().forEach(location -> {
                 BlockEntity blockEntity = level.getBlockEntity(location.blockPos());
@@ -84,7 +85,8 @@ public final class LocksmithRestartProbe implements ModInitializer {
                     "Modes changed across restart");
             require(record.logicalContainerCount() == 2 && record.connectors().size() == 1,
                     "Topology changed across restart");
-            require(record.keys().size() == 1 && record.keys().getFirst().keyId().equals(KEY_ID),
+            require(record.keys().size() == 1 && record.keys().getFirst().keyId().equals(KEY_ID)
+                            && record.keys().getFirst().material() == KeyMaterial.NETHERITE,
                     "Key grant changed across restart");
             record.allPositions().forEach(location -> {
                 require(data.findAt(location).map(value -> value.id().equals(LOCK_ID)).orElse(false),

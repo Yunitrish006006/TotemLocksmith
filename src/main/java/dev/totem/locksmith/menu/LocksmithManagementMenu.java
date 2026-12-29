@@ -1,7 +1,5 @@
 package dev.totem.locksmith.menu;
 
-import dev.totem.locksmith.component.KeyBinding;
-import dev.totem.locksmith.component.LocksmithDataComponents;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.AutomationMode;
 import dev.totem.locksmith.domain.KeyGrant;
@@ -9,12 +7,10 @@ import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.domain.MemberEntry;
 import dev.totem.locksmith.domain.MemberRole;
 import dev.totem.locksmith.persistence.LocksmithSavedData;
-import dev.totem.locksmith.registry.LocksmithItems;
+import dev.totem.locksmith.service.KeyIssuance;
 import dev.totem.locksmith.service.LocksmithAuthority;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Prediction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -143,38 +139,12 @@ public final class LocksmithManagementMenu extends AbstractContainerMenu {
 
     private boolean bindKey(ServerPlayer actor, LockRecord record) {
         if (!mayManage(actor, record, false)) return denied(actor);
-        InteractionHand hand = actor.getMainHandItem().is(LocksmithItems.KEY_BLANK)
-                ? InteractionHand.MAIN_HAND
-                : actor.getOffhandItem().is(LocksmithItems.KEY_BLANK)
-                ? InteractionHand.OFF_HAND
-                : null;
-        if (hand == null) {
-            actor.sendOverlayMessage(Component.translatable("message.totem.locksmith.need_key_blank"));
+        var result = KeyIssuance.issue(actor, record, "Key " + (record.keys().size() + 1));
+        if (result.error() != null) {
+            actor.sendOverlayMessage(Component.translatable(result.error()));
             return false;
         }
-
-        UUID keyId = UUID.randomUUID();
-        List<KeyGrant> keys = new ArrayList<>(record.keys());
-        keys.add(new KeyGrant(keyId, "Key " + (keys.size() + 1), record.keyEpoch()));
-        LockRecord replacement;
-        try {
-            replacement = record.withKeys(keys);
-        } catch (IllegalArgumentException limit) {
-            actor.sendOverlayMessage(Component.translatable("message.totem.locksmith.key_limit"));
-            return false;
-        }
-        if (!data(actor).replace(record, replacement)) return stale(actor);
-
-        if (!actor.getAbilities().instabuild) {
-            actor.getItemInHand(hand).shrink(1);
-        }
-        ItemStack key = new ItemStack(LocksmithItems.BOUND_KEY);
-        key.set(LocksmithDataComponents.KEY_BINDING,
-                new KeyBinding(record.id(), keyId, record.keyEpoch()));
-        if (!actor.getInventory().add(key)) {
-            actor.drop(key, false, Prediction.SERVER_ONLY);
-        }
-        reopen(actor, replacement.id());
+        reopen(actor, record.id());
         return true;
     }
 

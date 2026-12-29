@@ -57,8 +57,8 @@ public final class KeyInventoryObserver implements ObserverScreenProvider, Predi
                 && ((CreativeModeInventoryScreen)screen).isInventoryOpen();
     }
 
-    private static ItemStack visible(ItemStack item) {
-        if (item.isEmpty() || item.is(LocksmithItems.BOUND_KEY) || item.is(LocksmithItems.KEY_RING)) return ItemStack.EMPTY;
+    static ItemStack visible(ItemStack item) {
+        if (item.isEmpty() || LocksmithItems.isBoundKey(item) || item.is(LocksmithItems.KEY_RING)) return ItemStack.EMPTY;
         return new ItemStack(item.getItem(), Math.min(item.getCount(), item.getMaxStackSize()));
     }
 

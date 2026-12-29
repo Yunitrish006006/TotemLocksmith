@@ -1,5 +1,8 @@
 package dev.totem.locksmith.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.totem.core.api.v1.client.observer.ObserverRemoteCursor;
+import dev.totem.locksmith.service.KeyIssuance;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.AutomationMode;
 import dev.totem.locksmith.domain.MemberRole;
@@ -28,6 +31,8 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     private static final int TAB_W = 82;
     private static final int ROW_H = 22;
     private static final int VISIBLE_ROWS = 5;
+    private static final int KEY_ROWS = 4;
+    private static final int KEY_ROW_HEIGHT = 20;
 
     private Tab tab = Tab.ACCESS;
     private int memberScroll;
@@ -35,6 +40,8 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     private int keyScroll;
     private final boolean observerReadOnly;
     private final Runnable observerStop;
+    private boolean stopped;
+    private ObserverRemoteCursor remoteCursor;
 
     public LocksmithManagementScreen(LocksmithManagementMenu menu, Inventory inventory, Component title) {
         this(menu, inventory, title, false, () -> { });
@@ -67,7 +74,7 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (observerReadOnly) return true;
-        if (event.button() != 0) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubled);
         }
         double x = event.x();
@@ -102,7 +109,7 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
             return true;
         }
         if (tab == Tab.KEYS) {
-            keyScroll = clampScroll(keyScroll + delta, snapshot.keys().size());
+            keyScroll = Math.clamp(keyScroll + delta, 0, Math.max(0, snapshot.keys().size() - KEY_ROWS));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
@@ -116,7 +123,7 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     }
     @Override public boolean keyPressed(KeyEvent event) {
         if (!observerReadOnly) return super.keyPressed(event);
-        if (event.key() == 256) onClose();
+        if (event.key() == InputConstants.KEY_ESCAPE) onClose();
         return true;
     }
     @Override public boolean charTyped(CharacterEvent event) {
@@ -126,9 +133,45 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
         return observerReadOnly || super.preeditUpdated(event);
     }
     @Override public void onClose() {
-        if (observerReadOnly) observerStop.run(); else super.onClose();
+        if (!observerReadOnly) super.onClose();
+        else if (!stopped) {
+            stopped = true;
+            observerStop.run();
+        }
     }
     @Override public boolean totem$isObserverReadOnly() { return observerReadOnly; }
+
+    String observerTab() { return tab.name(); }
+    boolean observerStopped() { return stopped; }
+
+    void applyObserverTab(String name) {
+        if (!observerReadOnly) return;
+        for (Tab value : Tab.values()) if (value.name().equals(name)) tab = value;
+    }
+
+    void applyObserverCursor(ObserverRemoteCursor cursor) {
+        if (!observerReadOnly) return;
+        var stack = KeyInventoryObserver.visible(cursor.carriedStack());
+        menu.setCarried(stack);
+        remoteCursor = new ObserverRemoteCursor(cursor.sequence(), cursor.logicalX(), cursor.logicalY(),
+                cursor.contentWidth(), cursor.contentHeight(), stack);
+    }
+
+    @Override public void extractCarriedItem(GuiGraphicsExtractor graphics) {
+        if (!observerReadOnly) {
+            super.extractCarriedItem(graphics);
+            return;
+        }
+        if (remoteCursor == null) return;
+        int x = (int)remoteCursor.screenX(0, width);
+        int y = (int)remoteCursor.screenY(0, height);
+        if (!menu.getCarried().isEmpty()) {
+            graphics.item(menu.getCarried(), x - 8, y - 8);
+            graphics.itemDecorations(font, menu.getCarried(), x - 8, y - 8);
+        }
+        graphics.fill(x - 3, y, x + 4, y + 1, 0xFFFFFFFF);
+        graphics.fill(x, y - 3, x + 1, y + 4, 0xFFFFFFFF);
+    }
 
     public LocksmithManagementOpenData observerSnapshot() { return menu.snapshot(); }
 
@@ -137,7 +180,7 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
         if (!observerReadOnly || !menu.applyObserverSnapshot(snapshot)) return false;
         memberScroll = clampScroll(memberScroll, snapshot.members().size());
         candidateScroll = clampScroll(candidateScroll, snapshot.candidates().size());
-        keyScroll = clampScroll(keyScroll, snapshot.keys().size());
+        keyScroll = Math.clamp(keyScroll, 0, Math.max(0, snapshot.keys().size() - KEY_ROWS));
         return true;
     }
 
@@ -288,7 +331,8 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
     private void drawKeys(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                           LocksmithManagementOpenData snapshot) {
         int top = topPos + 63;
-        graphics.item(new ItemStack(LocksmithItems.KEY_BLANK), leftPos + 12, top);
+        var blank = observerReadOnly ? ItemStack.EMPTY : KeyIssuance.heldBlank(minecraft.player);
+        graphics.item(blank.isEmpty() ? new ItemStack(LocksmithItems.KEY_BLANK) : blank, leftPos + 12, top);
         graphics.text(font, Component.translatable("gui.totem.locksmith.management.issue_hint"),
                 leftPos + 34, top + 1, 0xFF493A2E, false);
         graphics.text(font, Component.translatable("gui.totem.locksmith.management.issue_hint_2"),
@@ -300,18 +344,26 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
         int listTop = top + 32;
         graphics.text(font, Component.translatable("gui.totem.locksmith.management.active_keys", snapshot.keys().size()),
                 leftPos + 12, listTop, 0xFF493A2E, false);
+        if (observerReadOnly) return; // Only the count is public.
         List<LocksmithManagementOpenData.KeyView> keys = snapshot.keys();
+        if (keys.size() > KEY_ROWS) {
+            String range = (keyScroll + 1) + "–" + (keyScroll + KEY_ROWS) + " / " + keys.size();
+            graphics.text(font, range, leftPos + PANEL_WIDTH - 13 - font.width(range), listTop, 0xFF493A2E, false);
+        }
         if (keys.isEmpty()) {
             graphics.text(font, Component.translatable("gui.totem.locksmith.management.no_keys"),
                     leftPos + 12, listTop + 22, 0xFF806F61, false);
         }
-        for (int row = 0; row < VISIBLE_ROWS; row++) {
+        for (int row = 0; row < KEY_ROWS; row++) {
             int index = keyScroll + row;
             if (index >= keys.size()) break;
             LocksmithManagementOpenData.KeyView key = keys.get(index);
-            int y = listTop + 16 + row * ROW_H;
+            int y = listTop + 16 + row * KEY_ROW_HEIGHT;
             graphics.fill(leftPos + 10, y, leftPos + PANEL_WIDTH - 10, y + 19, 0xFFF4EEE1);
-            graphics.item(new ItemStack(LocksmithItems.BOUND_KEY), leftPos + 13, y + 1);
+            var keyIcon = new ItemStack(LocksmithItems.bound(key.material()));
+            graphics.item(keyIcon, leftPos + 13, y + 1);
+            if (inside(mouseX, mouseY, leftPos + 13, y + 1, 16, 16))
+                graphics.setTooltipForNextFrame(font, keyIcon.getHoverName(), mouseX, mouseY);
             graphics.text(font, trim(key.label(), 110), leftPos + 34, y + 6, 0xFF40352C, false);
             String shortId = key.keyId().toString().substring(0, 8);
             graphics.text(font, shortId, leftPos + 145, y + 6, 0xFF807161, false);
@@ -397,10 +449,10 @@ public final class LocksmithManagementScreen extends AbstractContainerScreen<Loc
             return true;
         }
         int listTop = top + 48;
-        for (int row = 0; row < VISIBLE_ROWS; row++) {
+        for (int row = 0; row < KEY_ROWS; row++) {
             int index = keyScroll + row;
             if (index >= snapshot.keys().size()) break;
-            int rowY = listTop + row * ROW_H;
+            int rowY = listTop + row * KEY_ROW_HEIGHT;
             if (inside(x, y, leftPos + 225, rowY + 2, 47, 15)) {
                 sendButton(LocksmithManagementMenu.KEY_REVOKE_BASE + index);
                 return true;

@@ -1,5 +1,6 @@
 package dev.totem.locksmith.menu;
 
+import dev.totem.locksmith.domain.KeyMaterial;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -32,12 +33,15 @@ public record LocksmithManagementOpenData(
         candidates = List.copyOf(candidates);
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, LocksmithManagementOpenData> STREAM_CODEC = StreamCodec.of(
-            LocksmithManagementOpenData::encode,
-            LocksmithManagementOpenData::decode
-    );
+    // Keep the Observer v1 wire layout. Only the live management menu receives key materials.
+    public static final StreamCodec<RegistryFriendlyByteBuf, LocksmithManagementOpenData> STREAM_CODEC = codec(false);
+    public static final StreamCodec<RegistryFriendlyByteBuf, LocksmithManagementOpenData> MENU_CODEC = codec(true);
 
-    private static void encode(RegistryFriendlyByteBuf buf, LocksmithManagementOpenData data) {
+    private static StreamCodec<RegistryFriendlyByteBuf, LocksmithManagementOpenData> codec(boolean materials) {
+        return StreamCodec.of((buf, data) -> encode(buf, data, materials), buf -> decode(buf, materials));
+    }
+
+    private static void encode(RegistryFriendlyByteBuf buf, LocksmithManagementOpenData data, boolean materials) {
         buf.writeUUID(data.lockId());
         buf.writeLong(data.revision());
         buf.writeUtf(data.ownerName(), MAX_TEXT);
@@ -49,11 +53,11 @@ public record LocksmithManagementOpenData(
         buf.writeVarInt(data.logicalContainerCount());
         buf.writeVarInt(data.connectorCount());
         writeMembers(buf, data.members());
-        writeKeys(buf, data.keys());
+        writeKeys(buf, data.keys(), materials);
         writePlayers(buf, data.candidates());
     }
 
-    private static LocksmithManagementOpenData decode(RegistryFriendlyByteBuf buf) {
+    private static LocksmithManagementOpenData decode(RegistryFriendlyByteBuf buf, boolean materials) {
         return new LocksmithManagementOpenData(
                 buf.readUUID(),
                 buf.readLong(),
@@ -66,7 +70,7 @@ public record LocksmithManagementOpenData(
                 buf.readVarInt(),
                 buf.readVarInt(),
                 readMembers(buf),
-                readKeys(buf),
+                readKeys(buf, materials),
                 readPlayers(buf)
         );
     }
@@ -90,20 +94,22 @@ public record LocksmithManagementOpenData(
         return List.copyOf(result);
     }
 
-    private static void writeKeys(RegistryFriendlyByteBuf buf, List<KeyView> values) {
+    private static void writeKeys(RegistryFriendlyByteBuf buf, List<KeyView> values, boolean materials) {
         buf.writeVarInt(Math.min(MAX_ROWS, values.size()));
         for (int i = 0; i < values.size() && i < MAX_ROWS; i++) {
             KeyView value = values.get(i);
             buf.writeUUID(value.keyId());
             buf.writeUtf(value.label(), MAX_TEXT);
+            if (materials) buf.writeEnum(value.material());
         }
     }
 
-    private static List<KeyView> readKeys(RegistryFriendlyByteBuf buf) {
+    private static List<KeyView> readKeys(RegistryFriendlyByteBuf buf, boolean materials) {
         int count = boundedCount(buf.readVarInt());
         List<KeyView> result = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            result.add(new KeyView(buf.readUUID(), buf.readUtf(MAX_TEXT)));
+            result.add(new KeyView(buf.readUUID(), buf.readUtf(MAX_TEXT),
+                    materials ? buf.readEnum(KeyMaterial.class) : KeyMaterial.IRON));
         }
         return List.copyOf(result);
     }
@@ -134,6 +140,8 @@ public record LocksmithManagementOpenData(
     }
 
     public record MemberView(UUID playerId, String name, int roleOrdinal) { }
-    public record KeyView(UUID keyId, String label) { }
+    public record KeyView(UUID keyId, String label, KeyMaterial material) {
+        public KeyView(UUID keyId, String label) { this(keyId, label, KeyMaterial.IRON); }
+    }
     public record PlayerView(UUID playerId, String name) { }
 }

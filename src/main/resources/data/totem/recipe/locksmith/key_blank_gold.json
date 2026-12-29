@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:gold_nugget"
+  },
+  "pattern": [
+    "II ",
+    " I ",
+    " II"
+  ],
+  "result": {
+    "id": "totem:locksmith/key_blank_gold",
+    "count": 2
+  }
+}

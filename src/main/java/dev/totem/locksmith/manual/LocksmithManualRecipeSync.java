@@ -24,7 +24,9 @@ public final class LocksmithManualRecipeSync {
             recipeId("padlock"),
             recipeId("key_blank"),
             recipeId("key_blank_copper"),
-            recipeId("key_ring")
+            recipeId("key_ring"),
+            recipeId("key_blank_gold"),
+            recipeId("key_blank_netherite")
     );
     private static final AtomicBoolean REGISTERED = new AtomicBoolean();
 

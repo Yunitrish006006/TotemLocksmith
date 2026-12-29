@@ -1,5 +1,13 @@
 package dev.totem.locksmith.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.totem.core.api.v1.client.observer.*;
+import dev.totem.locksmith.domain.KeyMaterial;
+import dev.totem.locksmith.gametest.mixin.client.KeyTestLayout;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.world.item.Items;
 import dev.totem.locksmith.domain.AccessMode;
 import dev.totem.locksmith.domain.AutomationMode;
 import dev.totem.locksmith.domain.LockLocation;
@@ -22,13 +30,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.lang.reflect.Field;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Captures the real 26.2 Locksmith management screen in Traditional Chinese. */
+/** Captures the real 26.4 Locksmith management screen in Traditional Chinese. */
 @SuppressWarnings({"UnstableApiUsage", "unchecked", "rawtypes"})
 public final class LocksmithManagementVisualGameTest implements FabricClientGameTest {
     private static final UUID LOCK_ID = UUID.fromString("10000000-0000-0000-0000-000000000001");
@@ -65,13 +73,53 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
             context.waitTicks(3);
             context.takeScreenshot("locksmith-management-zh-tw-access");
 
-            context.runOnClient(client -> selectTab(screen, "MEMBERS"));
+            var provider = context.computeOnClient(client -> ObserverScreenProviders.discover().get("locksmith_management"));
+            var initial = context.computeOnClient(client -> provider.capture(screen, 1).orElseThrow());
+            context.runOnClient(client -> click(screen, 130, 42));
             context.waitTicks(2);
             context.takeScreenshot("locksmith-management-zh-tw-members");
 
-            context.runOnClient(client -> selectTab(screen, "KEYS"));
+            context.runOnClient(client -> click(screen, 205, 42));
             context.waitTicks(2);
             context.takeScreenshot("locksmith-management-zh-tw-keys");
+            context.runOnClient(client -> screen.mouseScrolled(150, 135, 0, -1));
+            context.waitTicks(2);
+            context.takeScreenshot("locksmith-management-zh-tw-keys-scrolled");
+            var stops = new AtomicInteger();
+            context.runOnClient(client -> {
+                if (!screen.observerTab().equals("KEYS")) throw new AssertionError("Key tab did not open");
+                var next = provider.capture(screen, 2).orElseThrow();
+                if (new String(next.ownerPayload(), java.nio.charset.StandardCharsets.UTF_8).contains("倉庫鑰匙"))
+                    throw new AssertionError("Key label was sent to Observer");
+                var handle = provider.create(new ObserverScreenContext(client.player.getUUID(), "Target", stops::incrementAndGet), initial);
+                var view = (LocksmithManagementScreen) handle.screen();
+                client.setScreenAndShow(view);
+                if (!view.observerTab().equals("ACCESS")) throw new AssertionError("Initial tab mismatch");
+                handle.applySnapshot(next);
+                handle.applySnapshot(initial);
+                handle.applyCursor(new ObserverRemoteCursor(1, 20, 20, 320, 240,
+                        new ItemStack(LocksmithItems.bound(KeyMaterial.GOLD))));
+                if (!view.getMenu().getCarried().isEmpty()) throw new AssertionError("Private key cursor leaked");
+                handle.applyCursor(new ObserverRemoteCursor(2, 72, 43, 320, 240, new ItemStack(Items.APPLE, 3)));
+                handle.applyCursor(new ObserverRemoteCursor(1, 0, 0, 320, 240, ItemStack.EMPTY));
+                ClientPacketProbe.sends = 0;
+                click(view, 25, 42);
+                click(view, 230, 71);
+                view.keyPressed(new KeyEvent(69, 0, 0, false));
+                if (ClientPacketProbe.sends != 0 || stops.get() != 0 || !view.observerTab().equals("KEYS")
+                        || view.getMenu().getCarried().getCount() != 3 || provider.capture(view, 3).isPresent()
+                        || view.observerSnapshot().keys().stream().anyMatch(key -> !key.label().isEmpty()
+                        || !key.keyId().equals(new UUID(0L, 0L))))
+                    throw new AssertionError("Observer input, cursor or key redaction failed");
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("locksmith-materials-observer");
+            context.runOnClient(client -> {
+                ClientPacketProbe.sends = 0;
+                client.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false));
+                client.gui.screen().onClose();
+                if (stops.get() != 1 || ClientPacketProbe.sends != 0) throw new AssertionError("Observer close failed");
+            });
 
             context.runOnClient(client -> client.setScreenAndShow(null));
         }
@@ -99,6 +147,8 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
                 }
                 var record = LocksmithSavedData.forServer(server).findAt(LockLocation.of(level, chest)).orElseThrow();
                 lockId.set(record.id());
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(LocksmithItems.blank(KeyMaterial.COPPER)));
+                player.inventoryMenu.broadcastFullState();
                 if (!LocksmithManagementMenuOpener.open(player, record)) {
                     throw new AssertionError("Server refused to open the management menu");
                 }
@@ -111,7 +161,12 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
                         || client.player == null || screen.getMenu() != client.player.containerMenu) {
                     throw new AssertionError("Server-opened screen has the wrong menu or lock snapshot");
                 }
+                click(screen, 205, 42);
+                click(screen, 230, 71);
             });
+            context.waitFor(client -> client.gui.screen() instanceof LocksmithManagementScreen screen
+                    && screen.observerSnapshot().keys().size() == 1
+                    && screen.observerSnapshot().keys().getFirst().material() == KeyMaterial.COPPER);
         } finally {
             context.runOnClient(client -> client.setScreenAndShow(null));
             singleplayer.getServer().runOnServer(server -> {
@@ -129,15 +184,12 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
         }
     }
 
-    private static void selectTab(LocksmithManagementScreen screen, String name) {
-        try {
-            Field field = LocksmithManagementScreen.class.getDeclaredField("tab");
-            field.setAccessible(true);
-            Class<? extends Enum> type = (Class<? extends Enum>) field.getType();
-            field.set(screen, Enum.valueOf(type, name));
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not select Locksmith visual-test tab " + name, exception);
-        }
+    private static void click(LocksmithManagementScreen screen, int x, int y) {
+        var layout = (KeyTestLayout)(Object)screen;
+        var event = new MouseButtonEvent(layout.locksmith$left() + x, layout.locksmith$top() + y,
+                new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+        screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
     }
 
     private static void selectTraditionalChinese(ClientGameTestContext context) {
@@ -185,7 +237,13 @@ public final class LocksmithManagementVisualGameTest implements FabricClientGame
                         new LocksmithManagementOpenData.KeyView(
                                 UUID.fromString("30000000-0000-0000-0000-000000000001"), "倉庫鑰匙"),
                         new LocksmithManagementOpenData.KeyView(
-                                UUID.fromString("30000000-0000-0000-0000-000000000002"), "採礦隊鑰匙")
+                                UUID.fromString("30000000-0000-0000-0000-000000000002"), "採礦隊鑰匙", KeyMaterial.COPPER),
+                        new LocksmithManagementOpenData.KeyView(
+                                UUID.fromString("30000003-0000-0000-0000-000000000003"), "商店鑰匙", KeyMaterial.GOLD),
+                        new LocksmithManagementOpenData.KeyView(
+                                UUID.fromString("30000004-0000-0000-0000-000000000004"), "地獄基地", KeyMaterial.NETHERITE),
+                        new LocksmithManagementOpenData.KeyView(
+                                UUID.fromString("30000005-0000-0000-0000-000000000005"), "農場鑰匙", KeyMaterial.COPPER)
                 ),
                 List.of(
                         new LocksmithManagementOpenData.PlayerView(
