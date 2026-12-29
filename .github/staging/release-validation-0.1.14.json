@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-locksmith-0.1.14.jar",
-  "sha512": "f886ba45e12b186a01c48398da907d92e67c8d546563b2177d811dc961f3967e7bd89fa54f0c519b41b6bc2be101592618acc4db0acd0ede0939ba6f3009a30f",
+  "sha512": "c26a2a218b5a5c68afc28691b2d89a00dbeefa9f399c96a5fda68e13830eaf8b37b99570ccf80e9a55dbd72cbfab1c121246e6565cd01af73b37419e3a485611",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 / Java 25. 14 unit tests and 23 server GameTests passed. Production client selection screenshots, manager revocation, idle cleanup and existing management checks. Exact-source CI owns restart and dedicated server startup.",
-  "independent_review": "Independent review passed for server permissions, outline rendering, privacy, tests and artifact. Added binding validation and negative coverage for creative unbound keys. No publication."
+  "validation_scope": "Minecraft 26.4 / Java 25. 15 unit tests and all 26 required server GameTests passed, including active grants, revocation, malformed rings, saves and both keepInventory outcomes. Production inventory tests passed standalone and with Remnant 0.2.33, including creative slot synchronization. Standalone Observer lifecycle and focused 26.4 three-JVM Remnant Observer privacy checks passed before final persistence-only adjustments. Full exact-source Build and Production Runtime required in CI.",
+  "independent_review": "Independent review found no blockers. Preserved decodable legacy contents on load while denying invalid rings access, with regression coverage. No publication."
 }

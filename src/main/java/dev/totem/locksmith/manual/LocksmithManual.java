@@ -22,6 +22,8 @@ public final class LocksmithManual {
                     "book.totem.locksmith_manual.recipe.page.2",
                     "book.totem.locksmith_manual.page.5",
                     "book.totem.locksmith_manual.page.6",
+                    "book.totem.locksmith_manual.key_ring",
+                    "book.totem.locksmith_manual.recipe.page.4",
                     "book.totem.locksmith_manual.page.7",
                     "book.totem.locksmith_manual.page.8",
                     "book.totem.locksmith_manual.page.9",

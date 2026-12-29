@@ -1,6 +1,6 @@
 package dev.totem.locksmith.network;
 
-import dev.totem.locksmith.component.LocksmithDataComponents;
+import dev.totem.locksmith.item.KeyRingItem;
 import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.registry.LocksmithItems;
 import net.minecraft.core.BlockPos;
@@ -36,8 +36,7 @@ public record LockOutlinePayload(Identifier dimension, BlockPos target, Kind kin
     public static boolean inspecting(Player player) {
         return player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu
                 && (player.isShiftKeyDown() || player.isHolding(LocksmithItems.PADLOCK)
-                || player.isHolding(stack -> stack.is(LocksmithItems.BOUND_KEY)
-                        && stack.has(LocksmithDataComponents.KEY_BINDING)));
+                || player.isHolding(stack -> !KeyRingItem.keys(stack).isEmpty()));
     }
 
     private void write(RegistryFriendlyByteBuf buf) {

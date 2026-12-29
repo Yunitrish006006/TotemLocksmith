@@ -1,7 +1,7 @@
 {
   "itemGroup.totem_locksmith.main": "圖騰鎖匠",
   "gamerule.totem.locksmith_require_physical_keys": "需要實體鎖匠鑰匙",
-  "gamerule.totem.locksmith_require_physical_keys.description": "非擁有者與非管理者存取上鎖容器網路時，必須手持有效的已綁定鑰匙。",
+  "gamerule.totem.locksmith_require_physical_keys.description": "非擁有者與非管理者存取上鎖容器網路時，必須手持或裝備有效的已綁定鑰匙。",
   "item.totem.locksmith.padlock": "掛鎖",
   "item.totem.locksmith.key_blank": "空白鑰匙",
   "item.totem.locksmith.bound_key": "已綁定鑰匙",
@@ -54,7 +54,7 @@
   "gui.totem.locksmith.management.tab.members": "成員",
   "gui.totem.locksmith.management.tab.keys": "鑰匙",
   "gui.totem.locksmith.management.immersive": "沉浸式存取",
-  "gui.totem.locksmith.management.immersive_hint": "非 Owner / Manager 玩家必須手持有效鑰匙。",
+  "gui.totem.locksmith.management.immersive_hint": "需手持或裝備有效的已綁定鑰匙。",
   "gui.totem.locksmith.management.convenient": "方便式存取",
   "gui.totem.locksmith.management.convenient_hint": "好友、白名單或公開模式可以直接授權。",
   "gui.totem.locksmith.management.access_mode": "玩家存取模式",
@@ -95,12 +95,17 @@
   "book.totem.locksmith_manual.page.4": "空白鑰匙\n\n發行實體鑰匙前先製作空白鑰匙。鐵製路徑使用 5 個鐵粒；銅製替代路徑使用 5 個銅錠，兩種都會產出 2 把空白鑰匙。下一頁顯示伺服器即時配方。",
   "book.totem.locksmith_manual.recipe.page.2": "空白鑰匙\n\n",
   "book.totem.locksmith_manual.page.5": "鎖具管理\n\n對上鎖容器或網路漏斗空手潛行右鍵。擁有者與管理者會開啟鎖具管理介面。切到「鑰匙」，任一手拿著空白鑰匙後按「發行鑰匙」即可。",
-  "book.totem.locksmith_manual.page.6": "使用鑰匙\n\n有效的已綁定鑰匙必須留在主手或副手才會授權。可在「鑰匙」頁個別撤銷；擁有者也能輪替全部鑰匙。封鎖對象玩家即使持有有效鑰匙仍會被拒絕。",
+  "book.totem.locksmith_manual.page.6": "使用鑰匙\n\n手持已綁定鑰匙，或按住 Shift 點擊，裝到副手上方的鑰匙格。可在「鑰匙」頁逐把撤銷，擁有者也能輪替全部鑰匙。被封鎖的玩家即使有鑰匙仍無法開鎖。",
   "book.totem.locksmith_manual.page.7": "存取與角色\n\n在「成員」頁可直接加入在線玩家，再點角色切換使用者、封鎖對象或管理者。沉浸模式下非擁有者 / 管理者仍需實體鑰匙；方便模式可用好友、白名單或公開直接授權。",
   "book.totem.locksmith_manual.page.8": "網路與自動化\n\n同一把鎖內部的漏斗搬運會正常運作；跨越鎖邊界的自動化可在「存取」頁設定。拆掉中間漏斗後，只保留根容器那一側的鎖。",
   "book.totem.locksmith_manual.outlines": "查看鎖具範圍\n\n拿掛鎖瞄準容器，綠框會預覽上鎖範圍。\n\n蹲下或手持掛鎖、已綁定鑰匙查看已鎖網路。金框代表自己擁有，藍框代表有管理權。無管理權或無法加鎖時只顯示單格紅框。移開準星即隱藏。",
   "book.totem.locksmith_manual.page.9": "拆鎖與回收\n\n擁有者可在鎖具管理的「存取」頁按「拆除掛鎖」，並取回 1 把掛鎖。把一把已綁定鑰匙單獨放入合成格，可回收成 1 把空白鑰匙。指令只保留作管理員後備。",
   "book.totem.locksmith_manual.recipe.loading": "正在載入伺服器配方…",
   "book.totem.locksmith_manual.recipe.unavailable": "此伺服器目前沒有這個配方",
-  "book.totem.locksmith_manual.recipe.live": "伺服器即時配方"
+  "book.totem.locksmith_manual.recipe.live": "伺服器即時配方",
+  "item.totem.locksmith.key_ring": "鑰匙圈",
+  "tooltip.totem.locksmith.ring_count": "已收納 %s/%s 把鑰匙",
+  "tooltip.totem.locksmith.ring_use": "拿著鑰匙右鍵放入，游標空著時右鍵取出。",
+  "book.totem.locksmith_manual.key_ring": "鑰匙圈\n\n用游標拿起已綁定鑰匙，右鍵點鑰匙圈就能放入。游標空著時右鍵取出最後放入的鑰匙。\n\n手持或裝備鑰匙圈，開鎖時會自動比對圈內最多 8 把鑰匙。",
+  "book.totem.locksmith_manual.recipe.page.4": "鑰匙圈\n\n"
 }
