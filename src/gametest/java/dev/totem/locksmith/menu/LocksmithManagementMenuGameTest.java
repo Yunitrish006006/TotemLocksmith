@@ -4,7 +4,15 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.totem.locksmith.component.KeyBinding;
 import dev.totem.locksmith.component.LocksmithDataComponents;
+import dev.totem.locksmith.config.LocksmithConfig;
 import dev.totem.locksmith.domain.AccessMode;
+import dev.totem.locksmith.domain.KeyMaterial;
+import dev.totem.locksmith.item.KeyRingItem;
+import dev.totem.locksmith.service.LocksmithAccessService;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.inventory.ContainerInput;
 import dev.totem.locksmith.domain.LockLocation;
 import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.domain.MemberEntry;
@@ -183,10 +191,133 @@ public final class LocksmithManagementMenuGameTest {
         helper.succeed();
     }
 
+    @GameTest(maxTicks = 60)
+    public void craftIssueMixAndRecycleAllMaterials(GameTestHelper helper) {
+        var fixture = createLock(helper);
+        var actor = fixture.owner();
+        var visitor = helper.makeMockServerPlayerInLevel();
+        try {
+            actor.getAbilities().instabuild = false;
+            var slot = KeySlot.of(visitor);
+            slot.set(new ItemStack(LocksmithItems.KEY_RING));
+            var current = fixture.record();
+            for (var material : KeyMaterial.values()) {
+                var input = switch (material) {
+                    case IRON -> blankPattern(Items.IRON_NUGGET);
+                    case COPPER -> blankPattern(Items.COPPER_INGOT);
+                    case GOLD -> blankPattern(Items.GOLD_NUGGET);
+                    case NETHERITE -> CraftingInput.of(1, 2, List.of(
+                            new ItemStack(Items.NETHERITE_INGOT), new ItemStack(LocksmithItems.KEY_BLANK)));
+                };
+                var blank = craft(helper, input);
+                int count = material == KeyMaterial.NETHERITE ? 1 : 2;
+                require(helper, blank.is(LocksmithItems.blank(material)) && blank.getCount() == count,
+                        "Wrong blank recipe for " + material);
+                require(helper, !slot.mayPlace(blank), "Blank granted equipment access");
+                actor.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                actor.setItemInHand(InteractionHand.OFF_HAND, blank);
+                var menu = menuFor(actor, current, true, false);
+                require(helper, menu.clickMenuButton(actor, LocksmithManagementMenu.BIND_KEY),
+                        "Cannot issue " + material + " from offhand");
+                actor.closeContainer();
+                current = data(helper).get(current.id()).orElseThrow();
+                var grant = current.keys().getLast();
+                require(helper, grant.material() == material && actor.getOffhandItem().getCount() == count - 1,
+                        "Wrong material or consumption for " + material);
+                var view = LocksmithManagementMenuOpener.snapshot(actor, current, true, false);
+                require(helper, view.keys().getLast().material() == material, "Menu lost material");
+                var key = findBoundKey(actor);
+                require(helper, key.is(LocksmithItems.bound(material)) && slot.mayPlace(key)
+                        && key.get(LocksmithDataComponents.KEY_BINDING).keyId().equals(grant.keyId()),
+                        "Wrong bound item for " + material);
+                var recycled = craft(helper, CraftingInput.of(1, 1, List.of(key.copy())));
+                require(helper, recycled.is(LocksmithItems.blank(material)) && recycled.getCount() == 1
+                        && !recycled.has(LocksmithDataComponents.KEY_BINDING), "Invalid recycled key");
+                visitor.inventoryMenu.setCarried(key.split(1));
+                visitor.inventoryMenu.clicked(slot.index, 1, ContainerInput.PICKUP, visitor);
+                require(helper, visitor.inventoryMenu.getCarried().isEmpty()
+                        && LocksmithAccessService.playerActor(visitor, current).heldKeys().size() == current.keys().size(),
+                        "Mixed ring failed to recognize " + material);
+            }
+            require(helper, KeyRingItem.keys(slot.getItem()).size() == 4, "Mixed ring lost keys");
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(visitor);
+            cleanup(helper, fixture);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void fullCreativeInventoryAndConfiguredLimitDoNotMintGrants(GameTestHelper helper) {
+        var fixture = createLock(helper);
+        var previous = LocksmithConfig.active();
+        var player = fixture.owner();
+        try {
+            LocksmithConfig.install(new LocksmithConfig(true, false, 128, 32, 1, 128));
+            player.getAbilities().instabuild = true;
+            for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE));
+            var blank = LocksmithItems.blank(KeyMaterial.NETHERITE);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(blank));
+            var menu = menuFor(player, fixture.record(), true, false);
+            require(helper, !menu.clickMenuButton(player, LocksmithManagementMenu.BIND_KEY)
+                            && data(helper).get(fixture.record().id()).orElseThrow().equals(fixture.record()),
+                    "Creative overflow left a grant without a key");
+            player.getInventory().setItem(10, ItemStack.EMPTY);
+            require(helper, menu.clickMenuButton(player, LocksmithManagementMenu.BIND_KEY)
+                            && player.getInventory().getItem(10).is(LocksmithItems.bound(KeyMaterial.NETHERITE))
+                            && player.getOffhandItem().is(blank), "Could not deliver creative key");
+            var first = data(helper).get(fixture.record().id()).orElseThrow();
+            player.getAbilities().instabuild = false;
+            player.getInventory().setItem(11, ItemStack.EMPTY);
+            require(helper, !menuFor(player, first, true, false).clickMenuButton(player, LocksmithManagementMenu.BIND_KEY)
+                            && data(helper).get(first.id()).orElseThrow().equals(first) && player.getOffhandItem().is(blank),
+                    "Configured key limit ignored");
+        } finally {
+            LocksmithConfig.install(previous);
+            cleanup(helper, fixture);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void commandChoosesMainHandMaterial(GameTestHelper helper) {
+        var fixture = createLock(helper);
+        try {
+            var player = fixture.owner();
+            var chest = helper.absolutePos(CHEST);
+            player.snapTo(chest.getX() + .5, chest.getY() - 1, chest.getZ() - 2, 0, 0);
+            player.getAbilities().instabuild = false;
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LocksmithItems.blank(KeyMaterial.GOLD)));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(LocksmithItems.blank(KeyMaterial.COPPER)));
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(),
+                    "locksmith key bind");
+            require(helper, findBoundKey(player).is(LocksmithItems.bound(KeyMaterial.GOLD))
+                    && player.getOffhandItem().is(LocksmithItems.blank(KeyMaterial.COPPER))
+                    && data(helper).get(fixture.record().id()).orElseThrow().keys().getFirst().material() == KeyMaterial.GOLD,
+                    "Command did not prefer the main-hand blank");
+        } finally {
+            cleanup(helper, fixture);
+        }
+        helper.succeed();
+    }
+
+    private static CraftingInput blankPattern(Item ingredient) {
+        var item = new ItemStack(ingredient);
+        var empty = ItemStack.EMPTY;
+        return CraftingInput.of(3, 3, List.of(item, item, empty, empty, item, empty, empty, item, item));
+    }
+
+    private static ItemStack craft(GameTestHelper helper, CraftingInput input) {
+        var level = helper.getLevel();
+        return level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .orElseThrow().value().assemble(input);
+    }
+
     @GameTest(maxTicks = 40)
     public void ownerCanAddOnlinePlayerWithoutCommand(GameTestHelper helper) {
         Fixture fixture = createLock(helper);
-        ServerPlayer candidate = helper.makeMockServerPlayerInLevel();
+        // The menu takes the first 32 names. Do not depend on creation order among identical mocks.
+        ServerPlayer candidate = makeNamedMockPlayer(helper);
         try {
             LocksmithManagementOpenData snapshot = LocksmithManagementMenuOpener.snapshot(
                     fixture.owner(), fixture.record(), true, false);
@@ -210,7 +341,7 @@ public final class LocksmithManagementMenuGameTest {
                     "Online candidate was not persisted as a USER member");
         } finally {
             candidate.closeContainer();
-            candidate.discard();
+            helper.getLevel().getServer().getPlayerList().remove(candidate);
             cleanup(helper, fixture);
         }
         helper.succeed();
@@ -255,7 +386,7 @@ public final class LocksmithManagementMenuGameTest {
 
     private static ItemStack findBoundKey(ServerPlayer player) {
         for (ItemStack stack : player.getInventory()) {
-            if (stack.is(LocksmithItems.BOUND_KEY)) {
+            if (LocksmithItems.isBoundKey(stack)) {
                 return stack;
             }
         }
@@ -269,7 +400,7 @@ public final class LocksmithManagementMenuGameTest {
     private static void cleanup(GameTestHelper helper, Fixture fixture) {
         fixture.owner().closeContainer();
         data(helper).remove(fixture.record().id());
-        fixture.owner().discard();
+        helper.getLevel().getServer().getPlayerList().remove(fixture.owner());
     }
 
     private static void require(GameTestHelper helper, boolean condition, String message) {

@@ -28,7 +28,7 @@ public final class KeyRingItem extends Item {
     }
 
     public static boolean bound(ItemStack stack) {
-        return stack.is(LocksmithItems.BOUND_KEY) && stack.getCount() == 1
+        return LocksmithItems.isBoundKey(stack) && stack.getCount() == 1
                 && stack.has(LocksmithDataComponents.KEY_BINDING)
                 && !stack.has(DataComponents.CONTAINER) && !stack.has(DataComponents.BUNDLE_CONTENTS);
     }

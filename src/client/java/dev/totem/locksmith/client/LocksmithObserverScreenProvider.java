@@ -29,9 +29,10 @@ public final class LocksmithObserverScreenProvider implements ObserverScreenProv
 
     @Override public Optional<ObserverScreenSnapshot> capture(Screen candidate, long sequence) {
         if (!(candidate instanceof LocksmithManagementScreen screen) || screen.totem$isObserverReadOnly()) return Optional.empty();
-        LocksmithManagementOpenData state = screen.observerSnapshot();
+        LocksmithManagementOpenData state = observerView(screen.observerSnapshot());
         return Optional.of(new ObserverScreenSnapshot(familyId(), "", protocolVersion(), sequence,
-                screen.getTitle(), List.of(), new int[0], Map.of("lock_id", state.lockId().toString()), encode(state)));
+                screen.getTitle(), List.of(), new int[0], Map.of("lock_id", state.lockId().toString(),
+                        "tab", screen.observerTab()), encode(state)));
     }
 
     @Override public ObserverScreenHandle create(ObserverScreenContext context, ObserverScreenSnapshot snapshot) {
@@ -44,19 +45,23 @@ public final class LocksmithObserverScreenProvider implements ObserverScreenProv
                 detachedInventory, view);
         LocksmithManagementScreen screen = new LocksmithManagementScreen(menu, detachedInventory,
                 snapshot.title(), true, context.stopObserving());
+        screen.applyObserverTab(snapshot.metadata().getOrDefault("tab", "ACCESS"));
         return new ObserverScreenHandle() {
             private long snapshotSequence = snapshot.sequence();
             private long cursorSequence = -1L;
             @Override public Screen screen() { return screen; }
             @Override public void applySnapshot(ObserverScreenSnapshot update) {
-                if (!supports(update) || update.sequence() <= snapshotSequence) return;
+                if (screen.observerStopped() || !supports(update) || update.sequence() <= snapshotSequence) return;
                 LocksmithManagementOpenData next = observerView(decode(update.ownerPayload()));
-                if (screen.applyObserverSnapshot(next)) snapshotSequence = update.sequence();
+                if (screen.applyObserverSnapshot(next)) {
+                    screen.applyObserverTab(update.metadata().getOrDefault("tab", "ACCESS"));
+                    snapshotSequence = update.sequence();
+                }
             }
             @Override public void applyCursor(ObserverRemoteCursor cursor) {
-                if (cursor.sequence() <= cursorSequence) return;
+                if (screen.observerStopped() || cursor.sequence() <= cursorSequence) return;
                 cursorSequence = cursor.sequence();
-                menu.setCarried(cursor.carriedStack());
+                screen.applyObserverCursor(cursor);
             }
         };
     }
@@ -65,7 +70,8 @@ public final class LocksmithObserverScreenProvider implements ObserverScreenProv
         return new LocksmithManagementOpenData(source.lockId(), source.revision(),
                 source.ownerName(), false, false, source.physicalKeysRequired(), source.accessModeOrdinal(),
                 source.automationModeOrdinal(), source.logicalContainerCount(), source.connectorCount(),
-                source.members(), source.keys(), source.candidates());
+                source.members(), java.util.Collections.nCopies(source.keys().size(),
+                        new LocksmithManagementOpenData.KeyView(new UUID(0L, 0L), "")), source.candidates());
     }
 
     private static byte[] encode(LocksmithManagementOpenData state) {

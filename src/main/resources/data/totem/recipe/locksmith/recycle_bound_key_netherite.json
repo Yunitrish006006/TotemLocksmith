@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "totem:locksmith/bound_key_netherite"
+  ],
+  "result": {
+    "id": "totem:locksmith/key_blank_netherite",
+    "count": 1
+  }
+}

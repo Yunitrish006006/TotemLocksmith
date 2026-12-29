@@ -19,6 +19,21 @@ The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
 3. Hold a Book or the Totem manual and use it on a Chest to record the Locksmith chapter.
 4. Owners and managers can sneak-use a locked container or its Hopper with an empty hand to open management.
 
+## Key materials
+
+Use a different metal for each building or storage network. The metal changes the item's appearance and name, with identical access checks for all keys. Existing blanks and bound keys keep their IDs and display as iron.
+
+| Blank | Ingredients | Output |
+| --- | --- | --- |
+| Iron | 5 Iron Nuggets | 2 |
+| Copper | 5 Copper Ingots | 2 |
+| Gold | 5 Gold Nuggets | 2 |
+| Netherite | 1 Netherite Ingot above 1 Iron Key Blank | 1 |
+
+For the first three recipes, use the key shape shown in the manual. Hold a blank and choose **Issue Key** in the Keys tab. The main hand takes priority. A purple gem marks a bound key. Craft a bound key by itself to recover a blank of the same metal. Revoke its grant separately in the Keys tab. All four metals can share one Key Ring.
+
+Dropped Netherite keys and blanks resist fire. A Key Ring keeps its own item properties regardless of the keys inside.
+
 ## Key slot and Key Ring
 
 Shift-click a Bound Key or a Key Ring to equip it above the offhand slot. The creative inventory tab has its own key slot too. With Remnant installed, the backpack and elytra stay in their respective slots above it.

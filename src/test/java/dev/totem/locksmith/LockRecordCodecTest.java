@@ -2,6 +2,8 @@ package dev.totem.locksmith;
 
 import com.mojang.serialization.JsonOps;
 import dev.totem.locksmith.domain.ContainerKind;
+import dev.totem.locksmith.domain.KeyGrant;
+import dev.totem.locksmith.domain.KeyMaterial;
 import dev.totem.locksmith.domain.LockLocation;
 import dev.totem.locksmith.domain.LockRecord;
 import dev.totem.locksmith.domain.LogicalContainerNode;
@@ -27,6 +29,19 @@ class LockRecordCodecTest {
         assertEquals(original, decoded);
         assertEquals(3, decoded.positionCount());
         assertEquals(first, decoded.containers().getFirst().anchor());
+    }
+
+    @Test
+    void materialRoundTripAndLegacyGrantsUseIron() {
+        var id = UUID.randomUUID();
+        for (var material : KeyMaterial.values()) {
+            var grant = new KeyGrant(id, "Home", 3, material);
+            var json = KeyGrant.CODEC.encodeStart(JsonOps.INSTANCE, grant).getOrThrow().getAsJsonObject();
+            assertEquals(grant, KeyGrant.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+            json.remove("material");
+            assertEquals(new KeyGrant(id, "Home", 3, KeyMaterial.IRON),
+                    KeyGrant.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+        }
     }
 
     @Test

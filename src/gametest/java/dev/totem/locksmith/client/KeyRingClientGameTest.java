@@ -3,6 +3,7 @@ package dev.totem.locksmith.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.core.api.v1.client.observer.*;
 import dev.totem.locksmith.component.KeyBinding;
+import dev.totem.locksmith.domain.KeyMaterial;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,9 +41,16 @@ public final class KeyRingClientGameTest implements FabricClientGameTest {
                 var inventory = player.getInventory();
                 inventory.clearContent();
                 inventory.setItem(9, new ItemStack(LocksmithItems.KEY_RING));
-                var key = new ItemStack(LocksmithItems.BOUND_KEY);
+                var key = new ItemStack(LocksmithItems.bound(KeyMaterial.NETHERITE));
                 key.set(LocksmithDataComponents.KEY_BINDING, new KeyBinding(UUID.randomUUID(), UUID.randomUUID(), 1));
                 inventory.setItem(10, key);
+                for (var material : KeyMaterial.values()) {
+                    int col = material.ordinal();
+                    inventory.setItem(11 + col, new ItemStack(LocksmithItems.blank(material)));
+                    var sample = new ItemStack(LocksmithItems.bound(material));
+                    sample.set(LocksmithDataComponents.KEY_BINDING, new KeyBinding(UUID.randomUUID(), UUID.randomUUID(), 1));
+                    inventory.setItem(20 + col, sample);
+                }
                 if (remnant) {
                     var pack = BuiltInRegistries.ITEM.getValue(Identifier.parse("totem:remnant/backpack_standard"));
                     player.setItemSlot(EquipmentSlot.BODY, new ItemStack(pack));
@@ -51,13 +59,13 @@ public final class KeyRingClientGameTest implements FabricClientGameTest {
                 player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
                 player.inventoryMenu.broadcastFullState();
             });
-            context.waitFor(c -> !c.player.isCreative() && c.player.getInventory().getItem(10).is(LocksmithItems.BOUND_KEY));
+            context.waitFor(c -> !c.player.isCreative() && c.player.getInventory().getItem(10).is(LocksmithItems.bound(KeyMaterial.NETHERITE)));
             context.runOnClient(c -> c.setScreenAndShow(new InventoryScreen(c.player)));
             context.waitForScreen(InventoryScreen.class);
             picture(context, "keys-empty");
             click(context, 34, 92, InputConstants.MOUSE_BUTTON_LEFT);
             context.runOnClient(c -> {
-                if (!c.player.inventoryMenu.getCarried().is(LocksmithItems.BOUND_KEY))
+                if (!c.player.inventoryMenu.getCarried().is(LocksmithItems.bound(KeyMaterial.NETHERITE)))
                     throw new AssertionError("Key pickup failed " + c.player.inventoryMenu.getCarried() + " source " + c.player.inventoryMenu.getSlot(10).getItem());
             });
             click(context, 16, 92, InputConstants.MOUSE_BUTTON_RIGHT);
@@ -110,7 +118,7 @@ public final class KeyRingClientGameTest implements FabricClientGameTest {
             var initial = provider.capture(c.gui.screen(), 1).orElseThrow();
             boolean creative = initial.variant().equals("creative_inventory");
             if (initial.slots().size() != (creative ? 41 : 46) || initial.slots().stream().anyMatch(
-                    item -> item.is(LocksmithItems.KEY_RING) || item.has(LocksmithDataComponents.KEY_BINDING)))
+                    item -> item.is(LocksmithItems.KEY_RING) || LocksmithItems.isBoundKey(item) || item.has(LocksmithDataComponents.KEY_BINDING)))
                 throw new AssertionError("Private key captured");
             c.setScreenAndShow(null);
             var local = c.player.containerMenu;

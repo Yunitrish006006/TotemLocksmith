@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "K": "totem:locksmith/key_blank"
+  },
+  "pattern": ["N", "K"],
+  "result": { "id": "totem:locksmith/key_blank_netherite", "count": 1 }
+}

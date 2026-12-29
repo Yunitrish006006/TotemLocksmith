@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-locksmith-0.1.14.jar",
-  "sha512": "c26a2a218b5a5c68afc28691b2d89a00dbeefa9f399c96a5fda68e13830eaf8b37b99570ccf80e9a55dbd72cbfab1c121246e6565cd01af73b37419e3a485611",
+  "sha512": "c7025183e9fe65350eb4d5cfa40cd25d9e7feb74f422b5fa1834b0ca6d732f0af59ed1d69ad344019c97ad50165bf36a5d3ed5d7aa96213e5f1d060eb5f02d79",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 / Java 25. 15 unit tests and all 26 required server GameTests passed, including active grants, revocation, malformed rings, saves and both keepInventory outcomes. Production inventory tests passed standalone and with Remnant 0.2.33, including creative slot synchronization. Standalone Observer lifecycle and focused 26.4 three-JVM Remnant Observer privacy checks passed before final persistence-only adjustments. Full exact-source Build and Production Runtime required in CI.",
-  "independent_review": "Independent review found no blockers. Preserved decodable legacy contents on load while denying invalid rings access, with regression coverage. No publication."
+  "validation_scope": "Minecraft 26.4 / Java 25. 16 unit tests and 29 server GameTests passed, including material recipes, legacy grants, command and menu issuance, mixed rings, recycling, limits and creative overflow. Eight 16x16 sprites and four locales verified. Production inventory, management and Observer screenshots inspected, including the fifth key after scrolling. Focused 26.4 three-JVM Observer management relay passed before the final issuance guards and layout spacing adjustment. Exact-source Build and Production Runtime required in CI.",
+  "independent_review": "Independent review of material keys and management. Added creative capacity and configured grant limit checks, covered both with regression tests and verified list hitboxes after scroll. Follow-up reviews passed. No publication."
 }
