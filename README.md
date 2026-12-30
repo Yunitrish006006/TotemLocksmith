@@ -2,7 +2,17 @@
 
 Totem Locksmith is the server-authoritative fixed-container protection module for the Totem platform.
 
-The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
+**Minecraft 26.4 · Fabric** · [Download 0.1.14](https://github.com/Yunitrish006006/TotemLocksmith/releases/tag/v0.1.14) · [Changelog](CHANGELOG.md)
+
+## Installation / 安裝
+
+Use **Minecraft 26.4**, **Java 25+** and **Fabric Loader 0.20.1+**. Install these three mods in the `mods` folder on both the client and the server. Replace older Locksmith JARs when upgrading.
+
+請使用 **Minecraft 26.4**、**Java 25 以上**及 **Fabric Loader 0.20.1 以上**。用戶端與伺服器的 `mods` 資料夾都要放入以下三個模組。升級時請移除舊版 Locksmith JAR。
+
+- [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 26.4
+- [TotemLibrary (TotemCore)](https://modrinth.com/mod/totemlibrary/version/NizdNQwH) `>=0.7.25 <0.8.0`
+- [totem-locksmith-0.1.14.jar](https://github.com/Yunitrish006006/TotemLocksmith/releases/download/v0.1.14/totem-locksmith-0.1.14.jar)
 
 ## Features
 
@@ -14,10 +24,17 @@ The 26.4 candidate is **0.1.14** and requires TotemCore **>=0.7.25 <0.8.0**.
 
 ## Quick Start
 
-1. Craft a Padlock.
-2. Use it on a Chest, Trapped Chest, or Barrel. Connected fixed Hoppers and supported containers share the same lock.
-3. Hold a Book or the Totem manual and use it on a Chest to record the Locksmith chapter.
-4. Owners and managers can sneak-use a locked container or its Hopper with an empty hand to open management.
+1. Craft a Padlock with five Iron Ingots and one Iron Nugget.
+2. Aim at a Chest, Trapped Chest or Barrel. Check the green outline, then use the Padlock to lock the connected network.
+3. Use a Book or the Totem manual on a supported container to record the Locksmith chapter.
+4. As an owner or manager, sneak and right-click the locked container or its Hopper with an empty hand to open management. Only the owner can change an existing manager's role.
+
+### 快速上手
+
+1. 用 5 個鐵錠和 1 個鐵粒合成掛鎖。
+2. 手持掛鎖瞄準箱子、陷阱箱或木桶，確認綠框涵蓋的範圍後按右鍵上鎖。由固定漏斗相連的容器會共用一把鎖。
+3. 手持書本或圖騰手冊對支援的容器按右鍵，記錄鎖匠章節。
+4. 擁有者與管理者可空手蹲下，對上鎖的容器或相連的漏斗按右鍵開啟管理介面。只有擁有者能更改現任管理者的角色。
 
 ## Key materials
 
@@ -56,6 +73,12 @@ Craft a Key Ring in a 2×2 grid with string in the upper left and Iron Nuggets i
 
 Either hand and the key slot are checked automatically. Keys in ordinary inventory slots grant no access. The server still checks each grant, key rotation and blocked status. Keys never grant management rights. Equipped keys follow the keepInventory rule. The dedicated slot stays private during observation.
 
+### 鑰匙格與鑰匙圈
+
+在 2×2 合成格的左上角放線，其餘三格各放 1 個鐵粒，即可合成鑰匙圈。用游標拿起已綁定鑰匙，對鑰匙圈按右鍵放入，最多可收納 8 把。游標空著時按右鍵可取出最後放入的鑰匙。
+
+按住 Shift 點擊已綁定鑰匙或鑰匙圈，可裝備到副手上方的鑰匙格。伺服器只會檢查主手、副手與鑰匙格。放在一般背包格的鑰匙不會生效。
+
 ## Lock outlines
 
 Aim at a supported container or fixed Hopper while sneaking or holding a Padlock, bound key or loaded Key Ring in either hand. Only the Padlock previews a new lock. Aim at the container where you would apply it. Move the crosshair away or stop inspecting to hide the outline.
@@ -84,14 +107,6 @@ Totem category in Minecraft's native Game Rules screens. With Traditional
 Chinese selected, the rule appears as `需要實體鎖匠鑰匙` with a localized
 description. The identifier, default value, and server-authoritative behavior
 remain compatible with existing worlds.
-
-## Requirements
-
-- Minecraft 26.4
-- Fabric Loader 0.20.1+
-- Fabric API
-- Totem Core >=0.7.25 and <0.8.0
-- Java 25+
 
 ## Performance
 
